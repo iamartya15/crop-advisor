@@ -3,7 +3,7 @@
 Source of the live site: https://crop-advisor-chi.vercel.app
 Repository: https://github.com/iamartya15/crop-advisor
 
-- `index.html` — page, design system and layout (mobile-first, Hindi + English)
+- `index.html` — page, design system and layout (mobile-first, clean slate/emerald/teal palette, professional English with Devanagari Hindi labels)
 - `app.js` — crop prediction UI logic and growing tips for all 22 crops
 - `model.js` — compact Random Forest (30 trees) exported for the browser, 99.55% test accuracy
 - `assistant.js` — Crop Assistant chat (full-screen sheet on mobile), live voice mode, language selection, error cards with retry, session history

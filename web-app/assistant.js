@@ -119,22 +119,22 @@ function predictionReply(values, askedCrop) {
   return reply;
 }
 
-const HELP_REPLY = "I am the Crop Assistant (फसल सहायक). Ask me anything about farming, in Hindi, Hinglish or English:\n" +
+const HELP_REPLY = "I am the Crop Assistant (फसल सहायक). Ask me anything about farming, in Hindi or English:\n" +
   "• Which crop suits my field? (I use the form values above)\n" +
-  "• Tomato me keede lag gaye, kya karu?\n" +
+  "• टमाटर में कीड़े लग गए हैं, क्या करूँ?\n" +
   "• Tell me about rice / banana / any of the 22 crops\n" +
-  "• Gehu me khaad kitni dalu? (general farming questions work too)\n" +
+  "• गेहूँ में खाद कितनी डालूँ? (general farming questions work too)\n" +
   "Tap Live to talk to me by voice, continuously. Hindi crop names work too: धान, मक्का, केला, कपास.";
 
 // Useful built-in answers for common farming topics, used when the LLM
 // backend is unavailable so the assistant never dead-ends.
 const TOPIC_ANSWERS = [
-  [/(keede|keeda|pest|insect|कीड़े|कीट|इल्ली)/, "Keede ke liye pehle pehchano: patte ke neeche dekho, safed makkhi, aphid ya illi (caterpillar) hai?\n• Halke keede: neem tel 5 ml per litre paani me milakar shaam ko chhidko, 5-7 din me dobara.\n• Zyada illi/keede: label ke hisaab se sahi keetnashak (jaise imidacloprid ya chlorantraniliprole wali dawa) sahi matra me chhidko, zyada matra fasal jala sakti hai.\n• Khet saaf rakho, keede wale patte todkar hata do.\nDawa ka label padho aur sthaniya krishi adhikari se salah lo. Kaunsi fasal me keede lage hain, batao to exact upaay dunga."],
-  [/(khaad|fertilizer|urea|dap|खाद|यूरिया|उर्वरक)/, "Khaad mitti parikshan (soil test) ke hisaab se dalna sabse sahi hai. Aam taur par:\n• Buwai ke samay DAP/NPK base dose me, urea 2-3 hisso me (split) dalo, ek saath zyada urea barbaad hota hai.\n• Gobar khaad/compost har saal dalne se mitti ki taakat badhti hai.\n• Upar wale form me N, P, K bhar kar Predict dabao, model tumhare khet ke liye sahi fasal batayega.\nKaunsi fasal ke liye khaad pooch rahe ho?"],
-  [/(sinchai|irrigation|paani kab|पानी|सिंचाई)/, "Sinchai ka sahi samay fasal ki stage par hai: ankuran, phool aane aur daana bharne ke samay paani sabse zaroori hai.\n• Subah ya shaam ko paani do, dopahar ki dhoop me paani ud jata hai.\n• Drip sinchai se 40-60% paani bachta hai aur paidawar bhi badhti hai.\n• Mitti me ungli dal kar nami check karo; upar se sookhi lage tabhi paani do."],
-  [/(beej|seed|बीज)/, "Achha beej aadhi fasal hai:\n• Pramanit (certified) beej lo, packet par ankuran % aur date check karo.\n• Buwai se pehle beej upchaar karo: Trichoderma ya Rhizobium culture (dalhan ke liye) se beej ko lapeto.\n• Purana rakha beej hai to pehle 100 daane geele kapde me ankurit karke % check kar lo."],
-  [/(mandi|bhav|price|daam|मंडी|भाव)/, "Mandi bhav roz badalta hai, isliye main aaj ka pakka bhav nahi de sakta. Sahi bhav ke liye:\n• Apni najdeeki mandi ya eNAM portal (enam.gov.in) par aaj ka bhav dekho.\n• Fasal saaf-suthri aur sookhi le jao, achhi quality par bhav zyada milta hai.\n• MSP wali fasal hai to sarkari kharid kendra ka rate bhi compare karo."],
-  [/(mausam|weather|baarish|बारिश|मौसम)/, "Mausam ka pakka haal roz badalta hai. Sahi jaankari ke liye IMD ka Mausam app ya mausam.imd.gov.in dekho.\n• Baarish se pehle khaad ya dawa ka chhidkav mat karo, dhul jayegi.\n• Zyada baarish ki chetaavni ho to khet me paani nikalne ka raasta saaf rakho."]
+  [/(keede|keeda|pest|insect|कीड़े|कीट|इल्ली)/, "First identify the pest: check under the leaves for whitefly, aphids or caterpillars.\n• Light infestation: spray neem oil, 5 ml per litre of water, in the evening; repeat after 5-7 days.\n• Heavy infestation: use the right insecticide at the label dose (for example an imidacloprid or chlorantraniliprole product); excess dose can burn the crop.\n• Keep the field clean and remove infested leaves.\nRead the product label and confirm with your local agriculture officer. Tell me the crop name for exact advice."],
+  [/(khaad|fertilizer|urea|dap|खाद|यूरिया|उर्वरक)/, "Fertiliser works best when based on a soil test. In general:\n• At sowing, apply DAP/NPK as the base dose; give urea in 2-3 split doses, because one heavy dose is largely wasted.\n• Farmyard manure or compost every year improves soil strength.\n• Enter N, P and K in the form above and tap Predict; the model will suggest the right crop for your field.\nWhich crop are you asking about?"],
+  [/(sinchai|irrigation|paani kab|पानी|सिंचाई)/, "Irrigation timing depends on the crop stage: water matters most at germination, flowering and grain filling.\n• Water in the morning or evening; midday sun wastes water to evaporation.\n• Drip irrigation saves 40-60% water and usually improves yield.\n• Push a finger into the soil to check moisture; water only when the top layer feels dry."],
+  [/(beej|seed|बीज)/, "Good seed is half the crop:\n• Buy certified seed and check the germination percentage and date on the packet.\n• Treat seed before sowing with Trichoderma, or Rhizobium culture for pulses.\n• For stored seed, germinate 100 grains in a wet cloth first to check the percentage."],
+  [/(mandi|bhav|price|daam|मंडी|भाव)/, "Mandi prices change daily, so I cannot quote today's exact rate. For the correct price:\n• Check your nearest mandi or the eNAM portal (enam.gov.in) for today's rate.\n• Take clean, dry produce; better quality gets a better price.\n• For MSP crops, also compare the government purchase centre rate."],
+  [/(mausam|weather|baarish|बारिश|मौसम)/, "Weather changes daily. For reliable updates, check the IMD Mausam app or mausam.imd.gov.in.\n• Do not spray fertiliser or pesticide just before rain; it will wash away.\n• If heavy rain is forecast, keep field drainage channels clear."]
 ];
 
 function answerQuestion(text, formValues) {
@@ -143,7 +143,7 @@ function answerQuestion(text, formValues) {
   if (!raw) return HELP_REPLY;
 
   if (/^(hi|hello|hey|namaste|नमस्ते|हैलो)\b/.test(t)) {
-    return "Namaste! " + HELP_REPLY;
+    return "Namaste! नमस्ते! " + HELP_REPLY;
   }
   if (/(what can you do|help|मदद|क्या कर सकते|options|menu)/.test(t)) {
     return HELP_REPLY;
@@ -157,7 +157,7 @@ function answerQuestion(text, formValues) {
     const parsed = parseChatNumbers(raw, baseVals);
     const hasValues = !!formValues || parsed !== baseVals;
     if (!hasValues) {
-      return "Pehle upar wale form me apni mitti aur mausam ke values bhar kar Predict dabaiye, phir main usi result par salah dunga. Ya yahi values likh dijiye, jaise: N 90, P 40, K 40, temp 25, humidity 80, ph 6.5, rainfall 200.";
+      return "First fill your soil and weather values in the form above and tap Predict, then I will advise on that result. Or type the values here, for example: N 90, P 40, K 40, temp 25, humidity 80, ph 6.5, rainfall 200.";
     }
     return predictionReply(parsed, crop);
   }
@@ -173,7 +173,7 @@ function answerQuestion(text, formValues) {
   }
   // Offline fallback: ask a clarifying question instead of dumping a
   // prediction the user never asked for. Topic chips are shown by UI.
-  return "Samajh nahi aaya, thoda aur bataiye: aap kis fasal ke baare me pooch rahe hain, aur samasya kya hai (keede, khaad, sinchai ya beej)? Jaise likhiye: \"tomato me keede lag gaye\" ya \"gehu me khaad kitni dalu\".";
+  return "I could not understand that fully. Please tell me a little more: which crop are you asking about, and what is the problem (pests, fertiliser, irrigation or seed)? For example: \"टमाटर में कीड़े लग गए हैं\" or \"How much fertiliser for wheat?\".";
 }
 
 // Prepare a reply for speech: plain text, no markdown/emoji, kept short.
@@ -223,7 +223,7 @@ if (typeof document !== "undefined") {
   micEl.innerHTML = ICON.mic;
   speakEl.innerHTML = ICON.volOff;
 
-  // ---- Localised UI strings (hi / en / hinglish; auto = bilingual) ----
+  // ---- Localised UI strings (Hindi Devanagari / English; auto = bilingual) ----
   const STR = {
     en: { online:"Online", listening:"Listening…", thinking:"Thinking…", speaking:"Speaking…",
       placeholder:"Ask anything…", send:"Send", retry:"Retry", edit:"Edit",
@@ -261,28 +261,28 @@ if (typeof document !== "undefined") {
       followups:["धान के बारे में बताइए","गेहूँ में खाद कितनी डालूँ?","टमाटर में कीड़े लग गए, क्या करूँ?"],
       resultQ:(b)=>"मेरे परिणाम में "+b+" आया है। इस फसल की देखभाल कैसे करूँ?",
       context:(b)=>"परिणाम: "+b },
-    hinglish: { online:"Online", listening:"Sun raha hu…", thinking:"Soch raha hu…", speaking:"Bol raha hu…",
-      placeholder:"Kuch poochiye…", send:"Bhejein", retry:"Phir try karein", edit:"Badlein",
-      clear:"Chat saaf karein", about:"About", newMsg:"Naya message ↓", basic:"Basic mode",
-      copy:"Reply copy karein", listen:"Reply sunein", still:"Thoda time lag raha hai…",
-      netErr:"Assistant se connect nahi ho paya. Internet check karke phir try karein. Aapka sawaal neeche safe hai.",
-      timeoutErr:"Jawab me zyada time lag gaya. Phir try karein. Aapka sawaal neeche safe hai.",
-      micDenied:"Mic ki permission nahi mili. Browser ke address bar me lock/site icon dabakar Microphone allow karein, phir mic dabayein. Ya likh kar pooch lein.",
-      noSpeech:"Kuch sunai nahi diya. Mic dabakar phir boliye, ya likh kar pooch lein.",
-      sttFail:"Awaaz saaf samajh nahi aayi. Phir se boliye, ya likh kar pooch lein.",
-      needChrome:"Voice ke liye Chrome (ya Edge) aur mic permission chahiye. Likh kar bhi pooch sakte hain.",
-      liveListen:"Sun raha hu… boliye", liveThink:"Soch raha hu…", liveSpeak:"Bol raha hu…",
-      liveHintSpeak:"Rokne ke liye gole ko dabayein", liveHintListen:"Boliye, main bol kar jawab dunga",
-      liveGreet:"Namaste! Main Crop Assistant hu. Boliye, kya poochna hai?",
-      liveSilence:"Main sun raha hu, aap boliye. Koi bhi sawaal pooch sakte hain.",
-      liveEnded:"Live baat khatm hui", typeInstead:"Likh kar poochiye",
-      followups:["Dhan ke baare me batao","Gehu me khaad kitni dalu?","Tomato me keede lag gaye, kya karu?"],
-      resultQ:(b)=>"Mere result me "+b+" aaya hai. Is fasal ki dekhbhal kaise karu?",
+    hinglish: { online:"Online", listening:"Listening…", thinking:"Thinking…", speaking:"Speaking…",
+      placeholder:"Ask anything…", send:"Send", retry:"Retry", edit:"Edit",
+      clear:"Clear chat", about:"About", newMsg:"New message ↓", basic:"Basic mode",
+      copy:"Copy reply", listen:"Listen to reply", still:"Still working, one moment…",
+      netErr:"I could not reach the assistant. Check your connection and try again. Your question is saved below.",
+      timeoutErr:"That took too long. Please try again. Your question is saved below.",
+      micDenied:"Microphone permission was not given. Tap the lock/site icon in the browser address bar, allow Microphone, then tap the mic again. Or type your question.",
+      noSpeech:"I could not hear anything. Tap the mic and speak again, or type your question.",
+      sttFail:"I could not understand that clearly. Please speak again, or type your question.",
+      needChrome:"Voice input needs Chrome (or Edge) with microphone permission. Typing still works here.",
+      liveListen:"Listening… speak now", liveThink:"Thinking…", liveSpeak:"Speaking…",
+      liveHintSpeak:"Tap the orb to interrupt", liveHintListen:"Speak, I will answer aloud",
+      liveGreet:"Namaste! I am the Crop Assistant. What would you like to ask?",
+      liveSilence:"I am listening, please speak. You can ask any farming question.",
+      liveEnded:"Live chat ended", typeInstead:"Type instead",
+      followups:["Tell me about rice","How much fertiliser for wheat?","Tomato pests, what to do?"],
+      resultQ:(b)=>"My result shows "+b+". How should I take care of this crop?",
       context:(b)=>"Result: "+b }
   };
-  STR.auto = Object.assign({}, STR.hinglish, {
+  STR.auto = Object.assign({}, STR.en, {
     online:"Online", placeholder:"Ask anything… कुछ पूछें",
-    followups:["मेरे खेत के लिए कौन सी फसल सही रहेगी?","Gehu me khaad kitni dalu?","Tell me about rice"] });
+    followups:["मेरे खेत के लिए कौन सी फसल सही रहेगी?","गेहूँ में खाद कितनी डालूँ?","Tell me about rice"] });
 
   // ---- Language selection ----
   // IBM Watson STT has a Hindi model (hi-IN_Telephony) but no Hindi
@@ -618,7 +618,7 @@ if (typeof document !== "undefined") {
       // Built-in fallback: specific crop/topic/prediction answers are
       // shown labelled Basic mode; otherwise surface an error card.
       const fallback = answerQuestion(q, (contextActive && predictionContext) ? predictionContext.values : null);
-      const clarifying = fallback.indexOf("Samajh nahi aaya") === 0;
+      const clarifying = fallback.indexOf("I could not understand") === 0;
       if (!clarifying) return { text: fallback, basic: true };
       throw Object.assign(e, { fallback });
     } finally {
