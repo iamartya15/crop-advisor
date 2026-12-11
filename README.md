@@ -14,6 +14,7 @@
 | | |
 |---|---|
 | **Repository** | https://github.com/iamartya15/crop-advisor |
+| **Live app** | https://crop-advisor-chi.vercel.app |
 | **Run it** | `streamlit run app.py` (see [Run it locally](#run-it-locally)) |
 | **Full demo video** | [Watch the 25-second walkthrough (MP4)](https://drive.google.com/file/d/1ZXS2ZJxExBVCqeIq7A-b2SiJbKX1kRv6/view) |
 | **All README media** | [Screenshots, GIF and video (Google Drive folder)](https://drive.google.com/drive/folders/1SMsAQPBpSksZCSU6XaUC9eKltHwwYPmG) |
