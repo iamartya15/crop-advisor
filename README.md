@@ -21,7 +21,7 @@
 
 Farmers often choose crops by habit or guesswork, which leads to poor yield when the crop does not match the soil and climate. **Crop Advisor** solves this: the farmer enters 7 simple values — soil Nitrogen, Phosphorus, Potassium, temperature, humidity, soil pH and rainfall — and a Random Forest model instantly recommends the **top 3 most suitable crops** with confidence scores, plus a practical fertilizer tip for the best crop. The UI is in English with Hindi labels, because the farmers it is built for read both.
 
-This README documents everything in the project, **including what works and what does not**, with screenshots captured from the app running locally on **7 December 2026**, and the live web version upgraded on **11 December 2026** with IBM Watson voice services and a live voice assistant.
+This README documents everything in the project, **including what works and what does not**, with screenshots captured from the app running locally on **7 December 2026**, and the live web version upgraded on **11 December 2026** with IBM Watson voice services, a live voice assistant, and a full professional UI/UX redesign (sticky navigation, tool-first hero with sample presets, ranked result cards with an evidence line, labelled assistant entry points). The complete web app source now lives in [`web-app/`](web-app/).
 
 **Status legend:** ✅ Working (verified by running it) · ⚠️ Partial / with conditions · ❌ Not working / not available
 
@@ -157,6 +157,15 @@ crop-advisor/
 ├── requirements.txt
 ├── .env.example            # watsonx placeholders — never commit real keys
 ├── BOB_PROMPTS.md          # Exact prompts used inside IBM Bob
+├── web-app/                # Live web app source (deployed on Vercel)
+│   ├── index.html          # Page + design system (mobile-first, Hindi + English)
+│   ├── app.js              # Prediction UI logic + tips for 22 crops
+│   ├── assistant.js        # Chat assistant + live voice mode + languages
+│   ├── model.js            # Compact Random Forest (30 trees) for the browser
+│   ├── api/chat.js         # Serverless chat endpoint (NVIDIA NIM)
+│   ├── api/stt.js          # Serverless endpoint: IBM Watson Speech to Text
+│   ├── api/tts.js          # Serverless endpoint: IBM Watson Text to Speech
+│   └── .env.example        # Env var names only — real keys stay in Vercel
 └── README.md
 ```
 
