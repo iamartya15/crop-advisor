@@ -1,0 +1,13 @@
+# Render deploy config for Crop Advisor
+# Mentor approved Render on 9 Dec 2026 ("You can either use Streamlit or
+# you can use Render, anything is fine").
+services:
+  - type: web
+    name: crop-advisor
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
