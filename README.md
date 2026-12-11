@@ -21,7 +21,7 @@
 
 Farmers often choose crops by habit or guesswork, which leads to poor yield when the crop does not match the soil and climate. **Crop Advisor** solves this: the farmer enters 7 simple values — soil Nitrogen, Phosphorus, Potassium, temperature, humidity, soil pH and rainfall — and a Random Forest model instantly recommends the **top 3 most suitable crops** with confidence scores, plus a practical fertilizer tip for the best crop. The UI is in English with Hindi labels, because the farmers it is built for read both.
 
-This README documents everything in the project, **including what works and what does not**, with fresh screenshots captured from the app actually running locally on **7 December 2026**.
+This README documents everything in the project, **including what works and what does not**, with screenshots captured from the app running locally on **7 December 2026**, and the live web version upgraded on **11 December 2026** with IBM Watson voice services and a live voice assistant.
 
 **Status legend:** ✅ Working (verified by running it) · ⚠️ Partial / with conditions · ❌ Not working / not available
 
@@ -58,6 +58,11 @@ This README documents everything in the project, **including what works and what
 
 | Feature | What it does | Status |
 |---|---|---|
+| Live voice conversation | One tap on **🎙️ Live baat karein** starts a continuous spoken conversation: you speak, the assistant answers in voice, then listens again automatically, until you tap Stop. Listening / thinking / speaking states are shown, and tapping the orb while it speaks barges in | ✅ |
+| IBM Watson Speech to Text | Real IBM Cloud service (Lite plan, us-south) converts voice questions to text through the `/api/stt` serverless backend; browser Web Speech is the fallback | ✅ |
+| IBM Watson Text to Speech | Real IBM Cloud service (Lite plan, us-south) speaks the assistant's replies through the `/api/tts` serverless backend; browser speechSynthesis is the fallback | ✅ |
+| Ask-anything chat assistant | Chat popup answers farming and general questions in Hindi, Hinglish or English via an NVIDIA NIM language model (`/api/chat`), with the form values and model top-3 as context; built-in dataset answers are the fallback | ✅ |
+| Live web app | https://crop-advisor-chi.vercel.app — static frontend plus Vercel serverless backend, never sleeps, no login | ✅ |
 | Crop tips for all 22 crops | A `CROP_TIPS` dictionary holds one fertilizer / farming-practice tip per crop; the tip for the top recommendation is shown in an info box | ✅ |
 | English UI with Hindi labels | Headings and inputs carry Hindi text alongside English (e.g. "Temperature — तापमान") for farmer-friendliness | ✅ |
 | Headless test (`test_predict.py`) | Runs 3 sample soil profiles through the prediction logic without the server and asserts every top crop has a tip. Passed on 7 Dec 2026: rice 99.0%, chickpea 100.0%, banana 99.5% | ✅ |
@@ -124,9 +129,9 @@ Values used: N 90, P 42, K 43, temperature 20.9 °C, humidity 82%, pH 6.5, rainf
 
 | # | Item | Status | Detail |
 |---|------|--------|--------|
-| 1 | IBM watsonx inference | ⚠️ | Only a placeholder hook exists. `predict_top3()` checks whether the watsonx `.env` variables are set, then falls back to the local model either way. Wiring a real watsonx deployment endpoint is future work; the app says "watsonx-ready via .env", not "watsonx-powered". |
+| 1 | IBM AutoAI / watsonx inference | ❌ | Not used. AutoAI needs a Cloud Object Storage instance, which IBM refused on the free trial account without a paid card-backed account, so it was honestly dropped. The IBM services actually used are Watson Speech to Text and Watson Text to Speech (both live, verified). The Streamlit `app.py` still carries a watsonx-ready `.env` hook that falls back to the local model. |
 | 2 | `model.pkl` in the repo | ❌ | Not committed (7.7 MB binary). Generate it with `python train_model.py`, or just run the app — the startup fallback trains the identical model from the CSV. |
-| 3 | Live deployment | ⚠️ | No public deployment URL is claimed. The app is verified locally; the fallback training exists specifically so a Streamlit Cloud deploy works the same way. |
+| 3 | Live deployment | ✅ | Live at https://crop-advisor-chi.vercel.app (Vercel). The web version runs a compact Random Forest (30 trees, max depth 8) exported to JavaScript, measured at the same 99.55% test accuracy; the Streamlit version in this repo runs the full 200-tree model. |
 | 4 | License | ❌ | This repository has no LICENSE file. |
 
 ---
@@ -157,16 +162,41 @@ crop-advisor/
 
 Note: `model.pkl` (the trained Random Forest) is generated locally by `train_model.py` and is not stored in this repository. When `model.pkl` is absent — for example on Streamlit Cloud — `app.py` trains the same model from `Crop_recommendation.csv` at startup, so the deployed app works exactly the same.
 
+## Architecture (live web version)
+
+```text
+Farmer (form values / voice / chat)
+        |
+        v
+Frontend on Vercel (HTML + CSS + JavaScript, Hindi labels)
+  |-- Random Forest model in the browser -> top-3 crops + confidence
+  |-- Chat popup + Live voice mode
+        |
+        v
+Vercel serverless backend (API keys stay server-side)
+  |-- /api/chat -> NVIDIA NIM language model (assistant answers)
+  |-- /api/stt  -> IBM Watson Speech to Text (voice -> text)
+  |-- /api/tts  -> IBM Watson Text to Speech (text -> voice)
+```
+
+Guardrails: the assistant gives general farming guidance, advises following pesticide label instructions and local agriculture officers for chemical doses, adds a disclaimer for medical/legal/financial specifics, and never invents live mandi prices or weather forecasts.
+
+---
+
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend / App | Streamlit |
-| ML Model | scikit-learn Random Forest (200 trees) |
+| Live frontend | HTML, CSS, JavaScript on Vercel (Hindi labels, mobile-first) |
+| Live backend | Vercel serverless functions (`/api/chat`, `/api/stt`, `/api/tts`) |
+| IBM services (live) | IBM Watson Speech to Text + IBM Watson Text to Speech (Lite, us-south) |
+| Chat AI | NVIDIA NIM language model |
+| ML Model | scikit-learn Random Forest — 200 trees (Streamlit) / compact 30 trees in browser (web), 99.55% test accuracy |
+| Dataset | Crop Recommendation — 2,200 samples, 7 features, 22 crops |
 | Data handling | pandas, NumPy |
 | Model storage | joblib (`model.pkl`) |
+| Streamlit app | `app.py` in this repo (local run) |
 | Development partner | IBM Bob |
-| Cloud-ready | IBM watsonx (optional, via `.env` — hook only, see above) |
 
 ## Run it locally
 
@@ -188,7 +218,18 @@ python test_predict.py  # headless sanity check of predictions
 
 ## Environment variables
 
-Optional, for the future watsonx integration (see `.env.example` — placeholders only, never commit real keys): `WATSONX_API_KEY`, `WATSONX_PROJECT_ID`, `WATSONX_URL`. The app runs fully without them.
+Names only — real values live in Vercel Environment Variables / local `.env`, never in this repo (see `.env.example` for placeholders):
+
+| Variable | Used by |
+|---|---|
+| `IBM_STT_API_KEY`, `IBM_STT_URL` | `/api/stt` — IBM Watson Speech to Text |
+| `IBM_TTS_API_KEY`, `IBM_TTS_URL` | `/api/tts` — IBM Watson Text to Speech |
+| `NVIDIA_API_KEY` | `/api/chat` — NVIDIA NIM language model |
+| `WATSONX_API_KEY`, `WATSONX_PROJECT_ID`, `WATSONX_URL` | Optional future watsonx hook in Streamlit `app.py` |
+
+Without the IBM/NVIDIA keys the web app still predicts crops and answers from its built-in dataset; voice falls back to the browser's Web Speech API.
+
+**Disclaimer:** Educational internship project. Confirm recommendations with local agricultural experts and soil testing before sowing.
 
 ---
 
