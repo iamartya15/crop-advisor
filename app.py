@@ -10,7 +10,10 @@ Inference modes:
   a .env file, the predict_with_watsonx() hook can be wired to a deployed
   watsonx model later. No real keys are stored in this repo — see .env.example.
 
-Built with IBM Bob for the AICTE-Edunet IBM SkillsBuild AI Internship.
+Built for the AICTE-Edunet IBM SkillsBuild AI Internship. IBM Bob portal was
+unavailable during the build window, so the front end was built with another
+AI coding tool, as the mentor allowed. IBM Watson Speech services are live
+in the deployed web app.
 """
 
 import json
@@ -186,7 +189,7 @@ def main() -> None:
 
     st.divider()
     st.caption(
-        "Built with IBM Bob · AICTE-Edunet IBM SkillsBuild AI Internship · "
+        "AICTE-Edunet IBM SkillsBuild AI Internship · "
         "Model runs locally; watsonx-ready via .env"
     )
 

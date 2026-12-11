@@ -1,4 +1,11 @@
-# IBM Bob Prompts — Crop Advisor (paste in this exact order)
+# IBM Bob Prompts — Crop Advisor (prepared prompts)
+
+> **Honest note:** these prompts were prepared for IBM Bob, but the IBM Bob
+> portal was unavailable during the build window, so they were not run in
+> Bob and no Bob screenshots or Bob-generated code are claimed. As the
+> mentor allowed, the front end was built with another AI coding tool.
+> The IBM services genuinely live in this project are IBM Watson Speech
+> to Text and IBM Watson Text to Speech.
 
 **Coin budget:** 50 Bobcoins total for the whole internship project.
 **Target for these 4 prompts: ≤ 25 coins.** Everything (model, data, tips,

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Crop Advisor — Smart Farming Assistant | स्मार्ट खेती सहायक</title>
 <meta name="description" content="AI crop recommendation from soil and weather values, with a multilingual voice assistant powered by IBM Watson Speech. AICTE–Edunet IBM SkillsBuild Internship project by Amartya Kushwaha.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,8 +46,8 @@ button{font:inherit;cursor:pointer}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .btn{display:inline-flex;align-items:center;gap:9px;border:0;border-radius:99px;padding:14px 24px;font-weight:700;font-size:1rem;min-height:50px;text-decoration:none;transition:transform .15s,background .15s}
 .btn:active{transform:scale(.98)}
-.btn-amber{background:var(--amber-500);color:#fff;box-shadow:0 10px 24px rgba(217,119,6,.35)}
-.btn-amber:hover{background:var(--amber-600)}
+.btn-amber{background:var(--amber-600);color:#fff;box-shadow:0 10px 24px rgba(217,119,6,.35)}
+.btn-amber:hover{background:#92400e}
 .btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
 .btn-ghost:hover{background:rgba(255,255,255,.2)}
 .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:34px;max-width:560px}
@@ -59,7 +59,7 @@ button{font:inherit;cursor:pointer}
 .hero-visual p{margin:0 0 16px;font-size:.88rem;color:#c9e4c9}
 .sample-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.96);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px}
 .sample-row .rank{width:30px;height:30px;flex:none;border-radius:50%;background:var(--green-100);color:var(--green-800);font-weight:800;display:grid;place-items:center;font-size:.9rem}
-.sample-row.top .rank{background:var(--amber-500);color:#fff}
+.sample-row.top .rank{background:var(--amber-600);color:#fff}
 .sample-row .nm{font-weight:700}
 .sample-row .nm small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
 .sample-row .pct{margin-left:auto;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:1.15rem;color:var(--green-800)}
@@ -90,7 +90,7 @@ section.block{padding:52px 0 6px}
 .field .hint{font-size:.76rem;color:var(--muted);margin-top:5px}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .presets span{font-size:.84rem;font-weight:700;color:var(--muted);align-self:center}
-.preset{border:1.5px solid var(--line);background:var(--green-50);color:var(--green-800);border-radius:99px;padding:8px 14px;font-weight:700;font-size:.88rem;min-height:40px}
+.preset{border:1.5px solid var(--line);background:var(--green-50);color:var(--green-800);border-radius:99px;padding:8px 14px;font-weight:700;font-size:.88rem;min-height:44px}
 .preset:hover{border-color:var(--green-600);background:var(--green-100)}
 #predict{width:100%;margin-top:22px;border:0;border-radius:14px;background:var(--green-700);color:#fff;font-size:1.08rem;font-weight:800;padding:16px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px}
 #predict:hover{background:var(--green-600)}
@@ -160,59 +160,169 @@ footer p{margin:8px 0 0;font-size:.88rem;max-width:36rem;line-height:1.65}
 .foot-links a{color:#fff;text-decoration:none;border:1.5px solid rgba(255,255,255,.4);border-radius:99px;padding:9px 16px;font-size:.9rem}
 .foot-links a:hover{background:rgba(255,255,255,.12)}
 
+
+.preset.active{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+.preset:active,.ask-result:active,#predict:active{transform:scale(.98)}
+.input-box.invalid{border-color:#b91c1c;box-shadow:0 0 0 3px #fee2e2}
+.field-err{color:#b91c1c;font-size:.78rem;font-weight:700;margin-top:5px}
+#predict[disabled]{opacity:.75;cursor:wait}
+.spinner{width:20px;height:20px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stale-badge{display:inline-flex;align-items:center;gap:6px;background:var(--amber-100);color:#92400e;border:1px solid #fcd34d;border-radius:99px;padding:5px 12px;font-size:.8rem;font-weight:800;margin:0 0 12px}
+.result-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.result-actions button{border:1.5px solid var(--line);background:#fff;color:var(--green-800);border-radius:14px;padding:11px;font-weight:800;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+.result-actions button:hover{background:var(--green-50)}
+.result-actions button:active{transform:scale(.98)}
+#result:focus{outline:none}
+
 /* ---------- Assistant ---------- */
 [hidden]{display:none!important}
-#chat-fab{position:fixed;right:16px;bottom:16px;z-index:1000;border:0;border-radius:99px;background:var(--green-700);color:#fff;font-weight:800;font-size:.97rem;padding:14px 20px;min-height:54px;display:inline-flex;align-items:center;gap:9px;box-shadow:0 12px 28px rgba(20,83,45,.4)}
-#chat-fab:hover{background:var(--green-600)}
-#chat-popup{position:fixed;right:14px;bottom:14px;z-index:1001;width:min(392px,calc(100vw - 28px));max-width:calc(100vw - 28px);height:min(620px,calc(100dvh - 28px));max-height:calc(100dvh - 28px);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 22px 55px rgba(14,47,22,.35);display:flex;flex-direction:column;overflow:hidden;animation:chatpop .18s ease-out}
-@keyframes chatpop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.chat-head{background:linear-gradient(150deg,var(--green-900),var(--green-700));color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:flex-start;flex:none}
-.chat-head .avatar{flex:none;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.16);display:grid;place-items:center}
-.chat-head .t{font-weight:800;font-size:1rem;line-height:1.25}
-.chat-head .s{font-size:.76rem;color:#c9e4c9;margin-top:3px;line-height:1.45}
-#chat-close{margin-left:auto;flex:none;width:36px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:1.25rem;line-height:1}
-#chat-close:hover{background:rgba(255,255,255,.28)}
-.chat-body{padding:14px;display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
-#chat-messages{display:flex;flex-direction:column;gap:9px;flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px}
-#chat-popup.live-on #chat-messages{flex:0 1 76px}
-#chat-popup.live-on #chat-live,#chat-popup.live-on .chips,#chat-popup.live-on .lang-row{display:none}
-.msg{max-width:88%;padding:10px 13px;border-radius:16px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-size:.94rem}
-.msg.assistant{align-self:flex-start;background:var(--green-50);border:1px solid var(--line);border-bottom-left-radius:5px}
-.msg.user{align-self:flex-end;background:var(--green-700);color:#fff;border-bottom-right-radius:5px}
-.msg.typing{color:var(--muted);font-style:italic}
-#chat-live{margin-top:12px;width:100%;border:0;border-radius:14px;background:var(--amber-500);color:#fff;font-weight:800;font-size:.99rem;padding:13px;min-height:50px;flex:none;display:flex;align-items:center;justify-content:center;gap:9px}
-#chat-live:hover{background:var(--amber-600)}
-#chat-live.on{background:#b91c1c}
-.lang-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex:none}
-.lang-row label{font-size:.86rem;font-weight:800;color:var(--green-800);white-space:nowrap}
-.lang-row select{flex:1;min-width:0;padding:10px;border:1.5px solid #c3d4c4;border-radius:11px;font:inherit;font-size:.92rem;background:#fbfdfb;color:var(--ink);min-height:44px}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;flex:none}
-.chip{border:1.5px solid var(--line);background:#fff;color:var(--green-800);border-radius:99px;padding:8px 12px;font-size:.84rem;font-weight:600;min-height:38px}
-.chip:hover{border-color:var(--green-600);background:var(--green-50)}
-.chat-row{display:flex;gap:8px;margin-top:12px;flex:none;align-items:stretch}
-.chat-row input{flex:1;min-width:0;border:1.5px solid #c3d4c4;border-radius:13px;padding:11px 13px;font:inherit;font-size:.96rem;background:#fbfdfb;color:var(--ink)}
-.chat-row input:focus{outline:none;border-color:var(--green-600);box-shadow:0 0 0 3px var(--green-100)}
-.chat-row button{border:0;border-radius:13px;min-width:48px;min-height:48px;font-size:1.02rem;display:grid;place-items:center}
-#chat-send{background:var(--green-700);color:#fff;font-weight:800;padding:0 16px;font-size:.94rem}
-#chat-send:hover{background:var(--green-600)}
-.icon-btn{background:var(--green-50);color:var(--green-800);border:1.5px solid var(--line)!important}
-.icon-btn:hover{background:var(--green-100)}
-.icon-btn.listening{background:var(--amber-500);color:#fff;border-color:var(--amber-500)!important}
-.icon-btn.on{background:var(--green-700);color:#fff;border-color:var(--green-700)!important}
-#live-panel{margin-top:12px;background:linear-gradient(160deg,var(--green-900),var(--green-700));color:#fff;border-radius:16px;padding:16px 14px 14px;text-align:center;flex:none}
-#live-orb{width:66px;height:66px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fcd34d,var(--amber-500) 62%,#92400e);color:#fff;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 0 0 0 rgba(217,119,6,.5)}
-#live-panel[data-state="listening"] #live-orb{animation:pulse 1.4s ease-out infinite}
-#live-panel[data-state="speaking"] #live-orb{animation:pulse .8s ease-out infinite}
-#live-panel[data-state="thinking"] #live-orb{animation:spinsoft 1.6s linear infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,119,6,.5)}100%{box-shadow:0 0 0 22px rgba(217,119,6,0)}}
-@keyframes spinsoft{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-#live-status{font-weight:800;font-size:.98rem}
-#live-text{margin:7px auto 0;font-size:.88rem;line-height:1.55;color:#d9ecd9;max-height:64px;overflow-y:auto;max-width:320px;word-break:break-word}
-#live-stop{margin-top:12px;border:0;border-radius:99px;background:#b91c1c;color:#fff;font-weight:800;padding:10px 24px;min-height:44px}
-#live-stop:hover{background:#991b1b}
-@media(max-width:480px){
-  #chat-popup{right:10px;bottom:10px;width:calc(100vw - 20px);max-width:calc(100vw - 20px);height:min(620px,calc(100dvh - 20px))}
-  #chat-fab{right:12px;bottom:12px;padding:13px 17px}
+body.chat-lock{overflow:hidden}
+#chat-fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:1000;border:0;border-radius:99px;background:var(--green-700);color:#fff;font-weight:800;font-size:.97rem;padding:14px 20px;min-height:54px;display:inline-flex;align-items:center;gap:9px;box-shadow:0 12px 28px rgba(20,83,45,.4);touch-action:manipulation}
+#chat-fab:hover{background:var(--green-600)} #chat-fab:active{transform:scale(.97)}
+#chat-scrim{position:fixed;inset:0;background:rgba(14,47,22,.38);z-index:1000;animation:fadein .18s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+#chat-popup{position:fixed;right:24px;bottom:24px;z-index:1001;width:400px;max-width:calc(100vw - 48px);height:min(640px,calc(100dvh - 48px));background:#fbfdfb;border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 60px rgba(14,47,22,.35);display:flex;flex-direction:column;overflow:hidden;animation:chatpop .2s ease-out;touch-action:manipulation}
+@keyframes chatpop{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.chat-head{height:64px;flex:none;background:linear-gradient(150deg,var(--green-900),var(--green-700));color:#fff;padding:10px 8px 10px 12px;display:flex;gap:7px;align-items:center;position:relative}
+.chat-head .avatar{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#22c55e,#14532d);display:grid;place-items:center;position:relative;border:1px solid rgba(255,255,255,.35)}
+.chat-head .avatar .dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#4ade80;border:2px solid var(--green-800)}
+.chat-head .ht{min-width:0;flex:1}
+.chat-head .t{font-weight:800;font-size:.98rem;line-height:1.2;white-space:nowrap}
+.chat-head .thi{color:#bbf7d0;font-weight:700}
+.chat-head .s{font-size:.74rem;color:#c9e4c9;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat-lang{flex:none;width:70px;height:44px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:0 8px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+#chat-lang option{color:var(--ink)}
+.head-btn{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#fff;display:grid;place-items:center}
+.head-btn:hover{background:rgba(255,255,255,.18)} .head-btn:active{transform:scale(.97)}
+#chat-menu{position:absolute;top:60px;right:52px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(14,47,22,.28);padding:6px;z-index:5;min-width:180px}
+#chat-menu button{display:flex;width:100%;align-items:center;gap:9px;border:0;background:none;padding:11px 12px;border-radius:10px;font-weight:700;text-align:left;min-height:44px;color:var(--ink)}
+#chat-menu button:hover{background:var(--green-50)}
+#chat-about{position:absolute;inset:64px 12px auto 12px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 44px rgba(14,47,22,.3);padding:18px;z-index:6;font-size:.9rem;line-height:1.6;color:var(--muted)}
+#chat-about h3{margin:0 36px 8px 0;color:var(--green-900);font-size:1.02rem}
+#chat-about p{margin:0 0 9px} #chat-about b{color:var(--green-900)}
+#about-close{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:var(--green-50);border-radius:12px;display:grid;place-items:center;color:var(--green-800)}
+.chat-body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+#chat-messages{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 10px;display:flex;flex-direction:column;scroll-behavior:smooth}
+.msg-row{display:flex;gap:8px;align-items:flex-end;margin-top:3px}
+.msg-row.group-start{margin-top:14px}
+.msg-row:first-child{margin-top:0}
+.msg-row.user{justify-content:flex-end}
+.msg-ava{flex:none;width:28px;height:28px;margin-bottom:30px;border-radius:10px;background:linear-gradient(145deg,#22c55e,#14532d);display:grid;place-items:center}
+.msg-ava.spacer{background:transparent}
+.msg-col{display:flex;flex-direction:column;max-width:82%}
+.msg-row.user .msg-col{align-items:flex-end;max-width:86%}
+.msg{padding:10px 13px;border-radius:18px;line-height:1.6;font-size:15.5px;word-break:break-word;overflow-wrap:anywhere;animation:msgin .18s ease-out}
+@keyframes msgin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.assistant{background:#eef6ee;border:1px solid #d7e5d8;border-bottom-left-radius:6px;color:var(--ink)}
+.msg.user{background:var(--green-700);color:#fff;border-bottom-right-radius:6px}
+.msg p{margin:0} .msg p+p{margin-top:8px}
+.msg ul{margin:6px 0 2px;padding-left:19px} .msg li{margin:3px 0}
+.msg:lang(hi),.msg .dev{font-size:16px;line-height:1.75;letter-spacing:0}
+.msg-meta{display:flex;align-items:center;gap:2px;margin-top:2px}
+.msg-time{font-size:11px;color:var(--muted);padding:0 4px}
+.basic-tag{font-size:11px;font-weight:800;color:#92400e;background:var(--amber-100);border-radius:99px;padding:2px 8px;margin-right:4px}
+.msg-act{width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:10px;margin:-8px 0}
+.msg-act:hover{background:var(--green-100);color:var(--green-800)} .msg-act:active{transform:scale(.95)}
+.typing-dots{display:inline-flex;gap:5px;padding:4px 2px}
+.typing-dots i{width:8px;height:8px;border-radius:50%;background:var(--green-600);animation:bounce 1.1s infinite}
+.typing-dots i:nth-child(2){animation-delay:.15s}.typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+.typing-cap{font-size:.8rem;color:var(--muted);margin-top:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.error-card{align-self:stretch;background:#fff7e8;border:1px solid #f3d9a4;border-left:4px solid var(--amber-600);border-radius:14px;padding:13px 14px;margin-top:14px;font-size:.92rem;line-height:1.55;color:#5b3a08;animation:msgin .18s ease-out}
+.error-card .eh{display:flex;gap:9px;align-items:flex-start}
+.error-card svg{flex:none;color:var(--amber-600);margin-top:1px}
+.error-card .acts{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.error-card .acts button{min-height:44px;border-radius:99px;padding:9px 18px;font-weight:800;border:1.5px solid var(--amber-600)}
+.error-card .retry{background:var(--amber-600);color:#fff}
+.error-card .edit{background:#fff;color:#92400e}
+.live-summary{align-self:center;background:var(--green-100);color:var(--green-800);border-radius:99px;padding:6px 14px;font-size:.8rem;font-weight:800;margin-top:14px;text-align:center}
+#new-msg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(118px + env(safe-area-inset-bottom));z-index:4;border:0;background:var(--green-800);color:#fff;font-weight:800;font-size:.85rem;border-radius:99px;padding:10px 18px;min-height:44px;box-shadow:0 10px 24px rgba(14,47,22,.35)}
+#new-msg:active{transform:translateX(-50%) scale(.97)}
+/* empty state */
+#chat-empty{text-align:center;padding:10px 4px 4px}
+#chat-empty .big-ava{width:52px;height:52px;border-radius:20px;background:linear-gradient(145deg,#22c55e,#14532d);display:grid;place-items:center;margin:0 auto 9px;box-shadow:0 12px 26px rgba(20,83,45,.3)}
+#chat-empty h3{margin:0;color:var(--green-900);font-size:1.12rem}
+#chat-empty p{margin:6px auto 12px;color:var(--muted);font-size:.92rem;max-width:300px;line-height:1.55}
+.suggest{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.suggest button{border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:10px 12px;min-height:54px;font-weight:700;font-size:.88rem;line-height:1.45;color:var(--green-900);display:flex;gap:9px;align-items:flex-start;text-align:left}
+.suggest button svg{flex:none;color:var(--amber-600);margin-top:1px}
+.suggest button:hover{border-color:var(--green-600);background:var(--green-50)}
+.suggest button:active{transform:scale(.98)}
+.suggest .live-card{grid-column:1/-1;background:linear-gradient(145deg,var(--green-800),var(--green-600));color:#fff;border:0;align-items:center}
+.suggest .live-card svg{color:#fcd34d}
+.suggest .live-card small{display:block;font-weight:500;color:#c9e4c9;font-size:.8rem;margin-top:2px}
+/* follow-up chips + context */
+#followups{display:flex;gap:8px;overflow-x:auto;padding:8px 14px 2px;flex:none;scrollbar-width:none}
+#followups::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--green-800);border-radius:99px;padding:9px 15px;font-size:.87rem;font-weight:700;min-height:44px;white-space:nowrap}
+.chip:hover{border-color:var(--green-600);background:var(--green-50)} .chip:active{transform:scale(.97)}
+#context-row{padding:8px 14px 0;flex:none}
+#context-pill{display:inline-flex;align-items:center;gap:7px;background:var(--green-100);color:var(--green-800);border:1px solid #bbf7d0;border-radius:99px;padding:5px 6px 5px 13px;font-size:.83rem;font-weight:800;max-width:100%}
+#context-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#context-remove{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.75);color:var(--green-800);display:grid;place-items:center}
+/* composer */
+.composer-wrap{flex:none;padding:10px 12px calc(6px + env(safe-area-inset-bottom))}
+.composer{background:#fff;border:1.5px solid #c3d4c4;border-radius:20px;padding:6px 8px 6px 14px;box-shadow:0 8px 24px rgba(20,83,45,.08)}
+.composer:focus-within{border-color:var(--green-600);box-shadow:0 0 0 3px var(--green-100)}
+#chat-input{width:100%;border:0;background:transparent;resize:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);padding:8px 2px 4px;min-height:38px;max-height:112px;overflow-y:auto}
+#chat-input:focus{outline:none}
+.toolbar{display:flex;align-items:center;gap:4px}
+.tool-btn{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--green-800);display:grid;place-items:center;position:relative}
+.tool-btn:hover{background:var(--green-50)} .tool-btn:active{transform:scale(.95)}
+.tool-btn.on{background:var(--green-700);color:#fff}
+.tool-btn.listening{background:var(--amber-600);color:#fff}
+.tool-btn.listening::after{content:"";position:absolute;inset:-3px;border:2px solid var(--amber-600);border-radius:15px;animation:ringpulse 1.2s ease-out infinite}
+@keyframes ringpulse{from{opacity:.8;transform:scale(.94)}to{opacity:0;transform:scale(1.12)}}
+#chat-live{flex:none;border:1.5px solid var(--amber-600);background:#fff7e8;color:#92400e;border-radius:99px;min-height:44px;padding:9px 15px;font-weight:800;font-size:.9rem;display:inline-flex;align-items:center;gap:7px;margin-left:2px}
+#chat-live:hover{background:var(--amber-100)} #chat-live:active{transform:scale(.97)}
+#chat-send{flex:none;margin-left:auto;width:44px;height:44px;border:0;border-radius:50%;background:var(--green-700);color:#fff;display:grid;place-items:center}
+#chat-send:hover{background:var(--green-600)} #chat-send:active{transform:scale(.95)}
+#chat-send[disabled]{background:#c3d4c4;cursor:not-allowed}
+.chat-disclaimer{flex:none;text-align:center;font-size:11px;color:var(--muted);line-height:1.45;padding:2px 16px calc(9px + env(safe-area-inset-bottom))}
+/* live takeover */
+#live-panel{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 22px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(170deg,var(--green-900),var(--green-700) 70%,#1d6a38);color:#fff;overflow-y:auto}
+#chat-popup.live-on #chat-messages,#chat-popup.live-on #followups,#chat-popup.live-on #context-row,#chat-popup.live-on .composer-wrap,#chat-popup.live-on .chat-disclaimer,#chat-popup.live-on #new-msg{display:none!important}
+#live-status{font-family:"Space Grotesk","Noto Sans Devanagari",sans-serif;font-weight:700;font-size:1.15rem}
+#live-timer{font-size:.85rem;color:#bbf7d0;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+#live-orb{position:relative;width:120px;height:120px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fde68a,#d97706 58%,#92400e);color:#fff;display:grid;place-items:center;margin:26px auto 8px;flex:none}
+#live-orb:active{transform:scale(.97)}
+#live-orb .ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(251,191,36,.75);opacity:0;pointer-events:none}
+#live-panel[data-state="listening"] .ring{animation:orb-ring 1.8s ease-out infinite}
+#live-panel[data-state="listening"] .ring.r2{animation-delay:.6s}
+#live-panel[data-state="listening"] .ring.r3{animation-delay:1.2s}
+@keyframes orb-ring{from{opacity:.85;transform:scale(1)}to{opacity:0;transform:scale(1.55)}}
+#live-panel[data-state="thinking"] #live-orb{animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.orb-dots{display:none;gap:6px}
+.orb-dots i{width:10px;height:10px;border-radius:50%;background:#fff;animation:bounce 1.1s infinite}
+.orb-dots i:nth-child(2){animation-delay:.15s}.orb-dots i:nth-child(3){animation-delay:.3s}
+#live-panel[data-state="thinking"] .orb-dots{display:inline-flex}
+#live-panel[data-state="thinking"] .orb-mic{display:none}
+.wave{display:flex;align-items:center;gap:4px;height:30px;margin-top:10px}
+.wave i{width:5px;border-radius:99px;background:#fcd34d;height:8px}
+#live-panel[data-state="listening"] .wave i,#live-panel[data-state="speaking"] .wave i{animation:wavebar .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.12s}.wave i:nth-child(3){animation-delay:.24s}.wave i:nth-child(4){animation-delay:.36s}.wave i:nth-child(5){animation-delay:.48s}.wave i:nth-child(6){animation-delay:.6s}.wave i:nth-child(7){animation-delay:.72s}
+@keyframes wavebar{0%,100%{height:8px}50%{height:28px}}
+#live-hint{font-size:.84rem;color:#c9e4c9;min-height:20px;margin-top:4px}
+#live-text{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:13px 16px;font-size:.95rem;line-height:1.6;color:#eef7ee;width:100%;max-width:330px;min-height:52px;max-height:150px;overflow-y:auto;margin-top:14px;word-break:break-word}
+.live-actions{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+#live-stop{border:0;border-radius:99px;background:#b91c1c;color:#fff;font-weight:800;font-size:1rem;padding:14px 34px;min-height:56px;display:inline-flex;align-items:center;gap:9px}
+#live-stop:hover{background:#991b1b} #live-stop:active{transform:scale(.97)}
+#live-type{border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:99px;font-weight:700;padding:11px 22px;min-height:48px}
+#live-type:active{transform:scale(.97)}
+@media(max-width:640px){
+  #chat-scrim{display:none}
+  #chat-popup{inset:0;width:auto;max-width:none;height:var(--vvh,100dvh);max-height:none;border-radius:0;border:0;right:0;bottom:0}
+  .chat-head{padding-top:calc(10px + env(safe-area-inset-top));height:calc(64px + env(safe-area-inset-top))}
+  #chat-about{top:calc(72px + env(safe-area-inset-top))}
+  #chat-menu{top:calc(60px + env(safe-area-inset-top))}
+  .chat-head .avatar{width:38px;height:38px;border-radius:12px}
+  #chat-lang{width:60px;font-size:.76rem;padding:0 4px}
+  .chat-head .t{font-size:.95rem}
+  .chat-head .s{font-size:.7rem}
+  #chat-fab{right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));padding:13px 17px}
   .wrap{padding:0 14px}.hero-in{padding-left:14px;padding-right:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -328,12 +438,17 @@ footer p{margin:8px 0 0;font-size:.88rem;max-width:36rem;line-height:1.65}
           <b>Your result will appear here</b>
           Fill the values and tap Predict, or try a sample preset.
         </div>
-        <section id="result" hidden>
+        <section id="result" hidden tabindex="-1" aria-label="Prediction result">
+          <p class="stale-badge" id="stale-badge" hidden>Inputs changed — predict again · मान बदल गए हैं, फिर से जानें</p>
           <p id="best"></p>
           <p class="result-sub">Top 3 recommended crops · शीर्ष 3 फसलें, ranked by confidence</p>
           <div id="top3"></div>
           <div class="tip" id="tip"></div>
           <p class="evidence" id="evidence"></p>
+          <div class="result-actions">
+            <button id="copy-result" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Copy result</button>
+            <button id="share-result" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="12" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="3" stroke="currentColor" stroke-width="2"/><path d="m8.6 10.6 6.8-3.2m-6.8 6 6.8 3.2" stroke="currentColor" stroke-width="2"/></svg>Share</button>
+          </div>
           <button class="ask-result" id="ask-result" type="button">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
             Ask about this result · इस परिणाम के बारे में पूछें
@@ -404,7 +519,9 @@ footer p{margin:8px 0 0;font-size:.88rem;max-width:36rem;line-height:1.65}
       <div class="ibm-rows">
         <div class="ibm-row"><span class="dot"></span><div><b>IBM Watson Speech to Text</b><p>Turns your spoken question into text. Lite plan, Dallas (us-south).</p></div></div>
         <div class="ibm-row"><span class="dot"></span><div><b>IBM Watson Text to Speech</b><p>Speaks the assistant's English replies aloud. Lite plan, Dallas (us-south).</p></div></div>
-        <div class="ibm-row"><span class="dot"></span><div><b>IBM Bob</b><p>Used as the code assistant while building this project.</p></div></div>
+        <div class="ibm-row"><span class="dot"></span><div><b>Frontend</b><p>HTML, CSS and vanilla JavaScript on Vercel, Hindi labels, mobile-first. The compact Random Forest model runs in the browser.</p></div></div>
+        <div class="ibm-row"><span class="dot"></span><div><b>Backend</b><p>Vercel serverless functions: <code>/api/chat</code>, <code>/api/stt</code> and <code>/api/tts</code>. Every API key stays server-side in environment variables.</p></div></div>
+        <div class="ibm-row"><span class="dot"></span><div><b>IBM Bob (technology used, honest note)</b><p>The IBM Bob portal was unavailable during the build window, so, as the mentor allowed, the front end was built with another AI coding tool. No Bob screenshots or Bob-generated code are claimed.</p></div></div>
         <div class="ibm-row"><span class="dot"></span><div><b>ML model</b><p>Random Forest, 99.55% test accuracy, ahead of Logistic Regression at 97.27%.</p></div></div>
         <div class="ibm-row"><span class="dot"></span><div><b>Chat AI</b><p>NVIDIA NIM language model through the serverless backend.</p></div></div>
         <div class="ibm-row"><span class="dot"></span><div><b>Dataset and deployment</b><p>Crop Recommendation dataset, 2,200 samples, 7 features, 22 crops. Hosted on Vercel, source on GitHub.</p></div></div>
@@ -446,60 +563,108 @@ footer p{margin:8px 0 0;font-size:.88rem;max-width:36rem;line-height:1.65}
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Assistant
 </button>
+<div id="chat-scrim" hidden></div>
 
-<div id="chat-popup" role="dialog" aria-label="Crop Assistant chat" hidden>
+<div id="chat-popup" role="dialog" aria-modal="true" aria-labelledby="chat-title" hidden>
   <div class="chat-head">
-    <span class="avatar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0 0c0-4-3-7-8-7 0 5 3 8 8 7Z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <div>
-      <div class="t">Crop Assistant · फसल सहायक</div>
-      <div class="s">Ask anything in Hindi, Hinglish, English and more. English voice by IBM Watson, other languages by browser speech. Chat AI: NVIDIA NIM.</div>
+    <span class="avatar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0 0c0-4-3-7-8-7 0 5 3 8 8 7Z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dot" aria-hidden="true"></span></span>
+    <div class="ht">
+      <div class="t" id="chat-title">Crop Assistant</div>
+      <div class="s">फसल सहायक · <span id="chat-status">Online</span></div>
     </div>
-    <button id="chat-close" type="button" aria-label="Close chat">×</button>
-  </div>
-  <div class="chat-body">
-    <div id="chat-messages" aria-live="polite"></div>
-    <div id="live-panel" data-state="idle" hidden>
-      <button id="live-orb" type="button" aria-label="Live voice">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <div id="live-status">Live</div>
-      <div id="live-text"></div>
-      <button id="live-stop" type="button">Stop · बंद करें</button>
-    </div>
-    <button id="chat-live" type="button">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      Live voice talk · लाइव बात करें
+    <select id="chat-lang" aria-label="Assistant language" title="Language · भाषा">
+      <option value="auto" selected>Auto</option>
+      <option value="hi-IN">हिंदी</option>
+      <option value="hinglish">Hinglish</option>
+      <option value="en-IN">English</option>
+      <option value="bn-IN">বাংলা</option>
+      <option value="ta-IN">தமிழ்</option>
+      <option value="te-IN">తెలుగు</option>
+      <option value="mr-IN">मराठी</option>
+      <option value="gu-IN">ગુજરાતી</option>
+      <option value="kn-IN">ಕನ್ನಡ</option>
+      <option value="ml-IN">മലയാളം</option>
+      <option value="pa-IN">ਪੰਜਾਬੀ</option>
+      <option value="ur-IN">اردو</option>
+      <option value="or-IN">ଓଡ଼ିଆ</option>
+    </select>
+    <button class="head-btn" id="chat-menu-btn" type="button" aria-label="More options" aria-haspopup="menu" aria-expanded="false" title="More options">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
     </button>
-    <div class="lang-row">
-      <label for="chat-lang">Language · भाषा</label>
-      <select id="chat-lang" aria-label="Assistant language">
-        <option value="auto" selected>Auto (Hindi / English)</option>
-        <option value="hi-IN">हिंदी (Hindi)</option>
-        <option value="hinglish">Hinglish</option>
-        <option value="en-IN">English</option>
-        <option value="bn-IN">বাংলা (Bengali)</option>
-        <option value="ta-IN">தமிழ் (Tamil)</option>
-        <option value="te-IN">తెలుగు (Telugu)</option>
-        <option value="mr-IN">मराठी (Marathi)</option>
-        <option value="gu-IN">ગુજરાતી (Gujarati)</option>
-        <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
-        <option value="ml-IN">മലയാളം (Malayalam)</option>
-        <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
-        <option value="ur-IN">اردو (Urdu)</option>
-        <option value="or-IN">ଓଡ଼ିଆ (Odia)</option>
-      </select>
+    <button class="head-btn" id="chat-close" type="button" aria-label="Close chat" title="Close · बंद करें">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <div id="chat-menu" role="menu" hidden>
+      <button id="menu-clear" type="button" role="menuitem"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="menu-clear-label">Clear chat</span></button>
+      <button id="menu-about" type="button" role="menuitem"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8" r="1.3" fill="currentColor"/></svg><span id="menu-about-label">About</span></button>
     </div>
-    <div class="chips">
-      <button class="chip" type="button">Which crop suits my field?</button>
-      <button class="chip" type="button">टमाटर में कीड़े लग गए, क्या करूँ?</button>
-      <button class="chip" type="button">Tell me about rice</button>
-      <button class="chip" type="button">गेहूँ में खाद कितनी डालूँ?</button>
+  </div>
+
+  <div id="chat-about" hidden role="note" aria-label="About Crop Assistant">
+    <button id="about-close" type="button" aria-label="Close about"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <h3>About Crop Assistant</h3>
+    <p><b>English voice:</b> IBM Watson Speech to Text and IBM Watson Text to Speech.</p>
+    <p><b>Hindi and other Indian languages:</b> browser speech in that language, because IBM Watson has no Hindi voice.</p>
+    <p><b>Chat answers:</b> NVIDIA NIM language model, with built-in dataset answers as a labelled Basic mode fallback.</p>
+    <p><b>Crop prediction:</b> built-in Random Forest model (99.55% test accuracy, 2,200 samples, 22 crops). IBM AutoAI is not used, because it needs card-backed paid storage.</p>
+    <p><b>Disclaimer:</b> AI can make mistakes. Confirm any dose with the product label or your local agriculture officer before use.</p>
+  </div>
+
+  <div class="chat-body">
+    <div id="chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
+      <div id="chat-empty">
+        <div class="big-ava"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0 0c0-4-3-7-8-7 0 5 3 8 8 7Z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3 id="empty-title">Namaste! नमस्ते!</h3>
+        <p id="empty-sub">Main Crop Assistant hu. Fasal, keede, khaad ya sinchai, kuch bhi poochiye, likh kar ya bol kar.</p>
+        <div class="suggest">
+          <button type="button" data-q="मेरे खेत के लिए कौन सी फसल सही रहेगी?"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0 0c0-4-3-7-8-7 0 5 3 8 8 7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>मेरे खेत के लिए कौन सी फसल सही रहेगी?</span></button>
+          <button type="button" data-q="टमाटर में कीड़े लग गए हैं, क्या करूँ?"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="13" r="6" stroke="currentColor" stroke-width="2"/><path d="M12 7V4m0 0c-2 0-4-1-5-3 2 0 4 1 5 3Zm0 0c2 0 4-1 5-3-2 0-4 1-5 3ZM6 13H3m18 0h-3M7 18l-2 3m12-3 2 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>टमाटर में कीड़े लग गए हैं, क्या करूँ?</span></button>
+          <button type="button" data-q="How much fertiliser should I apply to wheat?"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21V9m0 0c-3 0-5-2-5-5 3 0 5 2 5 5Zm0 0c3 0 5-2 5-5-3 0-5 2-5 5ZM7 14c-2 0-4-1.5-4-4 2.5 0 4 1.5 4 4Zm10 0c2 0 4-1.5 4-4-2.5 0-4 1.5-4 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>How much fertiliser for wheat?</span></button>
+          <button type="button" data-q="Tell me about rice: ideal conditions and care"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21c0-6 1-10 5-14-5 0-9 2-11 6-1.6 3.2-.6 6.4 1 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 21c0-4-1-7-4-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Tell me about rice (धान)</span></button>
+          <button type="button" class="live-card" id="empty-live"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Live voice talk · लाइव बात करें<small>Boliye, assistant bol kar jawab dega</small></span></button>
+        </div>
+      </div>
     </div>
-    <div class="chat-row">
-      <button id="chat-mic" class="icon-btn" type="button" title="Voice input · बोलकर पूछें" aria-label="Voice input">🎤</button>
-      <input id="chat-input" type="text" placeholder="Ask anything…" aria-label="Ask the Crop Assistant">
-      <button id="chat-speak" class="icon-btn" type="button" title="Voice replies on/off · जवाब सुनना" aria-label="Toggle voice replies" aria-pressed="false">🔇</button>
-      <button id="chat-send" type="button">Send</button>
+
+    <button id="new-msg" type="button" hidden>New message ↓</button>
+    <div id="followups" hidden aria-label="Suggested follow-ups"></div>
+    <div id="context-row" hidden>
+      <span id="context-pill"><span id="context-text"></span><button id="context-remove" type="button" aria-label="Remove prediction context" title="Remove context"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></span>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="chat-input" rows="1" enterkeyhint="send" placeholder="Ask anything… कुछ पूछें" aria-label="Ask the Crop Assistant"></textarea>
+        <div class="toolbar">
+          <button id="chat-mic" class="tool-btn" type="button" title="Voice input · बोलकर पूछें" aria-label="Voice input"></button>
+          <button id="chat-speak" class="tool-btn" type="button" title="Voice replies on/off · जवाब सुनना" aria-label="Toggle voice replies" aria-pressed="false"></button>
+          <button id="chat-live" type="button" title="Live voice conversation · लाइव बात करें" aria-label="Start live voice conversation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            Live
+          </button>
+          <button id="chat-send" type="button" title="Send · भेजें" aria-label="Send message" disabled>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-disclaimer" id="chat-disclaimer">AI can err. Confirm doses with the label or agriculture officer. English voice: IBM Watson · Hindi: browser · Chat: NVIDIA NIM.</div>
+
+    <div id="live-panel" data-state="idle" hidden>
+      <div id="live-status">Live</div>
+      <div id="live-timer">00:00</div>
+      <button id="live-orb" type="button" aria-label="Live voice orb. Tap while speaking to interrupt.">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <svg class="orb-mic" width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="orb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="live-hint"></div>
+      <div id="live-text" aria-live="polite"></div>
+      <div class="live-actions">
+        <button id="live-stop" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop · बंद करें</button>
+        <button id="live-type" type="button">Type instead · लिखकर पूछें</button>
+      </div>
     </div>
   </div>
 </div>
@@ -519,6 +684,7 @@ footer p{margin:8px 0 0;font-size:.88rem;max-width:36rem;line-height:1.65}
   };
   document.querySelectorAll("[data-preset]").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      document.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.toggle("active", b === btn); b.setAttribute("aria-pressed", String(b === btn)); });
       var values = PRESETS[btn.dataset.preset];
       Object.keys(values).forEach(function (key) {
         document.getElementById(key).value = values[key];
@@ -545,11 +711,9 @@ footer p{margin:8px 0 0;font-size:.88rem;max-width:36rem;line-height:1.65}
   function openAssistant() { document.getElementById("chat-fab").click(); }
   document.getElementById("nav-assistant").addEventListener("click", openAssistant);
   document.getElementById("ask-result").addEventListener("click", function () {
-    openAssistant();
-    var input = document.getElementById("chat-input");
     var best = document.getElementById("best").textContent.replace(/^Best crop for your field:\s*/i, "");
-    input.value = "Mere result me " + best + " aaya hai. Is fasal ki dekhbhal kaise karu?";
-    input.focus();
+    if (window.CropAssistant && window.CropAssistant.askAboutResult) window.CropAssistant.askAboutResult(best);
+    else openAssistant();
   });
 })();
 </script>

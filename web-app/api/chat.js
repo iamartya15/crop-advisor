@@ -39,13 +39,11 @@ const SYSTEM_PROMPT = [
   "label dekh kar sahi dawa use karo.' Write simple, natural Hinglish",
   "exactly like that; do not invent odd spellings or words.",
   "",
-  "Length: keep answers concise and practical, about 120-180 words: short",
-  "paragraphs or at most about 6 short bullet points. Give steps or doses",
-  "where relevant, but do not pad, repeat yourself, or add long intros and",
-  "conclusions. Go longer only if the user explicitly asks for detail.",
-  "Answers are often read aloud by voice, so brevity matters. For voice",
-  "conversations keep it even shorter; the app tells you when the user is",
-  "speaking by voice.",
+  "Length (strict): 60-100 words for typed chat. Short paragraphs or at",
+  "most 4 short bullet points. Give steps or doses where relevant, but do",
+  "not pad, repeat yourself, or add intros and conclusions. Go longer only",
+  "if the user explicitly asks for detail. For voice conversations keep it",
+  "to 35-55 words; the app tells you when the user is speaking by voice.",
   "",
   "The app has a built-in Random Forest model (99.55% test accuracy) trained",
   "on a 2,200-sample dataset of 22 crops: rice, maize, chickpea, kidneybeans,",
@@ -101,7 +99,7 @@ function contextBlock(context) {
     );
   }
   if (context.voice) {
-    parts.push("The user is talking by voice. Keep the answer short and spoken-friendly: 2-5 sentences, no lists, no markdown, no emojis.");
+    parts.push("The user is talking by voice. Keep the answer 35-55 words, spoken-friendly: 2-4 sentences, no lists, no markdown, no emojis.");
   }
   const LANG_NAMES = {
     "hi-IN": "Hindi in Devanagari script", "hinglish": "Hinglish (Hindi in Roman letters)",
@@ -119,8 +117,8 @@ function contextBlock(context) {
   return parts.join("\n");
 }
 
-async function callNvidia(apiKey, messages, withExtras) {
-  const body = { model: MODEL, messages, temperature: 0.4, max_tokens: 500 };
+async function callNvidia(apiKey, messages, withExtras, voice) {
+  const body = { model: MODEL, messages, temperature: 0.4, max_tokens: voice ? 220 : 350 };
   if (withExtras) {
     // Anti-repetition penalties; dropped on retry if the API rejects them.
     body.frequency_penalty = 0.6;
@@ -173,8 +171,9 @@ export default async function handler(req, res) {
     .concat([{ role: "user", content: message }]);
 
   try {
-    let nvidiaRes = await callNvidia(apiKey, messages, true);
-    if (!nvidiaRes.ok) nvidiaRes = await callNvidia(apiKey, messages, false);
+    const voice = !!(context && context.voice);
+    let nvidiaRes = await callNvidia(apiKey, messages, true, voice);
+    if (!nvidiaRes.ok) nvidiaRes = await callNvidia(apiKey, messages, false, voice);
     if (!nvidiaRes.ok) {
       return res.status(503).json({ error: "chat_unavailable" });
     }
@@ -197,7 +196,7 @@ export default async function handler(req, res) {
       const retry = await callNvidia(apiKey, messages.concat([{
         role: "system",
         content: "Rewrite your previous answer fully in Devanagari Hindi only. No English sentences. Keep it short."
-      }, { role: "assistant", content: clean }]), false);
+      }, { role: "assistant", content: clean }]), false, voice);
       if (retry.ok) {
         const d2 = await retry.json();
         const t2 = d2 && d2.choices && d2.choices[0] &&

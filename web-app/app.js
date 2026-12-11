@@ -56,36 +56,127 @@ function titleCase(s) {
 }
 
 if (typeof document !== "undefined") {
+  const RANGES = { N:[0,150], P:[0,150], K:[0,210], temperature:[1,50], humidity:[0,100], ph:[0,14], rainfall:[0,300] };
+  const RANGE_MSG = {
+    N:"Nitrogen should be 0-150 kg/ha.", P:"Phosphorus should be 0-150 kg/ha.",
+    K:"Potassium should be 0-210 kg/ha.", temperature:"Temperature looks off — enter 1-50 °C.",
+    humidity:"Humidity must be between 0 and 100%.", ph:"pH must be between 0 and 14.",
+    rainfall:"Rainfall should be 0-300 mm."
+  };
+  let hasResult = false;
+
+  function fieldError(f, msg) {
+    const input = document.getElementById(f);
+    const box = input.closest(".input-box");
+    if (box) box.classList.toggle("invalid", !!msg);
+    input.setAttribute("aria-invalid", msg ? "true" : "false");
+    let err = input.closest(".field").querySelector(".field-err");
+    if (msg) {
+      if (!err) { err = document.createElement("div"); err.className = "field-err"; err.setAttribute("role","alert"); input.closest(".field").appendChild(err); }
+      err.textContent = msg;
+    } else if (err) err.remove();
+  }
+
+  // Input changed after a result: mark it stale, clear preset highlight.
+  for (const f of FEATURES) {
+    document.getElementById(f).addEventListener("input", () => {
+      fieldError(f, "");
+      document.querySelectorAll("[data-preset]").forEach((b) => { b.classList.remove("active"); b.setAttribute("aria-pressed","false"); });
+      if (hasResult) document.getElementById("stale-badge").hidden = false;
+    });
+  }
+
+  function resultText() {
+    const snap = window.CropPrediction;
+    if (!snap) return "";
+    return "Crop Advisor result: " + snap.top3.map((r,i)=> (i+1)+". "+titleCase(r.crop)+" ("+CROP_HINDI[r.crop]+") "+r.confidence.toFixed(1)+"%").join(", ") +
+      ". Tip: " + CROP_TIPS[snap.top3[0].crop] + " https://crop-advisor-chi.vercel.app";
+  }
+  async function copyResult(btn) {
+    try { await navigator.clipboard.writeText(resultText()); }
+    catch (e) {
+      const ta = document.createElement("textarea"); ta.value = resultText(); document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    const old = btn.innerHTML; btn.textContent = "Copied";
+    setTimeout(() => { btn.innerHTML = old; }, 1600);
+  }
+  const copyBtn = document.getElementById("copy-result");
+  const shareBtn = document.getElementById("share-result");
+  if (copyBtn) copyBtn.addEventListener("click", () => copyResult(copyBtn));
+  if (shareBtn) shareBtn.addEventListener("click", async () => {
+    if (navigator.share) { try { await navigator.share({ title:"Crop Advisor result", text: resultText() }); } catch(e){} }
+    else copyResult(shareBtn);
+  });
+
   document.getElementById("predict").addEventListener("click", () => {
     const values = {};
     for (const f of FEATURES) values[f] = parseFloat(document.getElementById(f).value);
     const errorEl = document.getElementById("error");
     const errors = [];
-    if (FEATURES.some((f) => Number.isNaN(values[f]))) errors.push("Please fill every value. · कृपया सभी मान भरें।");
-    if (!(values.ph >= 0 && values.ph <= 14)) errors.push("pH must be between 0 and 14.");
-    if (!(values.humidity >= 0 && values.humidity <= 100)) errors.push("Humidity must be between 0 and 100%.");
-    if (values.temperature <= 0) errors.push("Temperature looks too low — please check the value.");
+    let firstBad = null;
+    for (const f of FEATURES) {
+      const [lo, hi] = RANGES[f];
+      let msg = "";
+      if (Number.isNaN(values[f])) msg = "Please fill this value. · यह मान भरें।";
+      else if (values[f] < lo || values[f] > hi) msg = RANGE_MSG[f];
+      fieldError(f, msg);
+      if (msg) { errors.push(msg); if (!firstBad) firstBad = f; }
+    }
     if (errors.length) {
       errorEl.textContent = errors.join(" ");
       errorEl.hidden = false;
       document.getElementById("result").hidden = true;
+      hasResult = false;
+      document.getElementById(firstBad).focus();
       return;
     }
     errorEl.hidden = true;
-    const top3 = predictTop3(values);
-    const best = top3[0];
-    document.getElementById("best").textContent =
-      "Best crop for your field: " + titleCase(best.crop) + " (" + CROP_HINDI[best.crop] + ")";
-    document.getElementById("top3").innerHTML = top3.map((r, i) =>
-      '<div class="row"><div class="meta"><span>' + (i + 1) + ". " + titleCase(r.crop) +
-      " (" + CROP_HINDI[r.crop] + ')</span><span>' + r.confidence.toFixed(1) + '%</span></div>' +
-      '<div class="bar"><i style="width:' + Math.min(r.confidence, 100) + '%"></i></div></div>'
-    ).join("");
-    document.getElementById("tip").innerHTML =
-      "<strong>Growing tip for " + titleCase(best.crop) + ":</strong> " + CROP_TIPS[best.crop];
-    const result = document.getElementById("result");
-    result.hidden = false;
-    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const predictBtn = document.getElementById("predict");
+    const btnHtml = predictBtn.innerHTML;
+    predictBtn.disabled = true;
+    predictBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Predicting… · सोच रहे हैं…';
+    setTimeout(() => {
+      predictBtn.disabled = false;
+      predictBtn.innerHTML = btnHtml;
+      const top3 = predictTop3(values);
+      const best = top3[0];
+      // Snapshot for the assistant: context is attached only from an
+      // actual Predict, never from untouched form defaults.
+      window.CropPrediction = { values: Object.assign({}, values), top3: top3, at: Date.now() };
+      document.dispatchEvent(new CustomEvent("crop-prediction", { detail: window.CropPrediction }));
+      document.getElementById("best").textContent =
+        "Best crop for your field: " + titleCase(best.crop) + " (" + CROP_HINDI[best.crop] + ")";
+      document.getElementById("top3").innerHTML = top3.map((r, i) =>
+        '<div class="row"><div class="meta"><span>' + (i + 1) + ". " + titleCase(r.crop) +
+        " (" + CROP_HINDI[r.crop] + ')</span><span class="pct" data-conf="' + r.confidence + '">0.0%</span></div>' +
+        '<div class="bar"><i data-w="' + Math.min(r.confidence, 100) + '" style="width:0%"></i></div></div>'
+      ).join("");
+      document.getElementById("tip").innerHTML =
+        "<strong>Growing tip for " + titleCase(best.crop) + ":</strong> " + CROP_TIPS[best.crop];
+      const result = document.getElementById("result");
+      document.getElementById("stale-badge").hidden = true;
+      result.hidden = false;
+      hasResult = true;
+      // Animated bars + count-up percentages.
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() => {
+        document.querySelectorAll("#top3 .bar i").forEach((el) => { el.style.width = el.dataset.w + "%"; });
+        document.querySelectorAll("#top3 .pct").forEach((el) => {
+          const target = parseFloat(el.dataset.conf);
+          if (reduced) { el.textContent = target.toFixed(1) + "%"; return; }
+          const t0 = performance.now();
+          const tick = (t) => {
+            const k = Math.min((t - t0) / 600, 1);
+            el.textContent = (target * k).toFixed(1) + "%";
+            if (k < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      });
+      result.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+      result.focus({ preventScroll: true });
+    }, 320);
   });
 }
 

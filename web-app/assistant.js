@@ -69,7 +69,7 @@ function cropInfoReply(crop) {
     return "• " + FEATURE_LABELS[f] + ": about " + mean + " (range " + min + "–" + max + ")";
   });
   return titleCase(crop) + " (" + CROP_HINDI[crop] + ") — ideal conditions from the dataset:\n" +
-    lines.join("\n") + "\n💡 Tip: " + CROP_TIPS[crop];
+    lines.join("\n") + "\nTip: " + CROP_TIPS[crop];
 }
 
 function parseChatNumbers(text, base) {
@@ -108,7 +108,7 @@ function predictionReply(values, askedCrop) {
     " mm), the model suggests:\n" +
     top3.map((r, i) => (i + 1) + ". " + titleCase(r.crop) + " (" + CROP_HINDI[r.crop] +
       ") — " + r.confidence.toFixed(1) + "% confidence").join("\n") +
-    "\n💡 Tip for " + titleCase(top3[0].crop) + ": " + CROP_TIPS[top3[0].crop];
+    "\nTip for " + titleCase(top3[0].crop) + ": " + CROP_TIPS[top3[0].crop];
   if (askedCrop) {
     const idx = ranked.findIndex((r) => r.crop === askedCrop);
     reply += "\n\nFor " + titleCase(askedCrop) + " (" + CROP_HINDI[askedCrop] +
@@ -124,7 +124,7 @@ const HELP_REPLY = "I am the Crop Assistant (फसल सहायक). Ask me 
   "• Tomato me keede lag gaye, kya karu?\n" +
   "• Tell me about rice / banana / any of the 22 crops\n" +
   "• Gehu me khaad kitni dalu? (general farming questions work too)\n" +
-  "Tap 🎙️ Live to talk to me by voice, continuously. Hindi crop names work too: धान, मक्का, केला, कपास.";
+  "Tap Live to talk to me by voice, continuously. Hindi crop names work too: धान, मक्का, केला, कपास.";
 
 // Useful built-in answers for common farming topics, used when the LLM
 // backend is unavailable so the assistant never dead-ends.
@@ -143,7 +143,7 @@ function answerQuestion(text, formValues) {
   if (!raw) return HELP_REPLY;
 
   if (/^(hi|hello|hey|namaste|नमस्ते|हैलो)\b/.test(t)) {
-    return "Namaste! 🙏 " + HELP_REPLY;
+    return "Namaste! " + HELP_REPLY;
   }
   if (/(what can you do|help|मदद|क्या कर सकते|options|menu)/.test(t)) {
     return HELP_REPLY;
@@ -153,7 +153,13 @@ function answerQuestion(text, formValues) {
   const wantsPrediction = /(predict|recommend|suggest|which crop|suit|grow|best crop|should i|फसल|सुझाव|बोऊं|बोना|उगाऊं|कौन सी|कौनसी)/.test(t);
 
   if (wantsPrediction) {
-    return predictionReply(parseChatNumbers(raw, formValues), crop);
+    const baseVals = formValues || {};
+    const parsed = parseChatNumbers(raw, baseVals);
+    const hasValues = !!formValues || parsed !== baseVals;
+    if (!hasValues) {
+      return "Pehle upar wale form me apni mitti aur mausam ke values bhar kar Predict dabaiye, phir main usi result par salah dunga. Ya yahi values likh dijiye, jaise: N 90, P 40, K 40, temp 25, humidity 80, ph 6.5, rainfall 200.";
+    }
+    return predictionReply(parsed, crop);
   }
   if (crop) {
     return cropInfoReply(crop);
@@ -165,10 +171,9 @@ function answerQuestion(text, formValues) {
     return "Tell me the crop name and I will give its ideal conditions. For example: \"Ideal conditions for banana\". The dataset covers 22 crops: " +
       Object.keys(CROP_STATS).map(titleCase).join(", ") + ".";
   }
-  // Never dead-end: answer with the field prediction plus help, so the
-  // user always gets something useful even if the LLM is unavailable.
-  return predictionReply(parseChatNumbers(raw, formValues), null) +
-    "\n\nAur kuch poochna hai to seedha likho, jaise \"tomato me keede lag gaye\" ya \"gehu me khaad kitni dalu\".";
+  // Offline fallback: ask a clarifying question instead of dumping a
+  // prediction the user never asked for. Topic chips are shown by UI.
+  return "Samajh nahi aaya, thoda aur bataiye: aap kis fasal ke baare me pooch rahe hain, aur samasya kya hai (keede, khaad, sinchai ya beej)? Jaise likhiye: \"tomato me keede lag gaye\" ya \"gehu me khaad kitni dalu\".";
 }
 
 // Prepare a reply for speech: plain text, no markdown/emoji, kept short.
@@ -190,53 +195,146 @@ function cleanForSpeech(text) {
 
 // ---- Chat UI wiring (browser only) ----
 if (typeof document !== "undefined") {
-  const listEl = document.getElementById("chat-messages");
-  const inputEl = document.getElementById("chat-input");
-  const sendEl = document.getElementById("chat-send");
-  const micEl = document.getElementById("chat-mic");
-  const speakEl = document.getElementById("chat-speak");
-  let voiceRepliesOn = false; // default OFF: page never talks unprompted
+  const $ = (id) => document.getElementById(id);
+  const listEl = $("chat-messages"), inputEl = $("chat-input"), sendEl = $("chat-send");
+  const micEl = $("chat-mic"), speakEl = $("chat-speak"), langEl = $("chat-lang");
+  const popupEl = $("chat-popup"), fabEl = $("chat-fab"), scrimEl = $("chat-scrim");
+  const statusEl = $("chat-status"), emptyEl = $("chat-empty");
+  const followEl = $("followups"), newMsgEl = $("new-msg");
+  const contextRow = $("context-row"), contextText = $("context-text");
+  let voiceRepliesOn = false;
+  let pending = false;
+  let lastWho = null;
+  let nearBottom = true;
+  let predictionContext = null; // snapshot only after actual Predict
+  let contextActive = false;
+
+  const ICON = {
+    mic: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    stop: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    volOff: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m16 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    volOn: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    copy: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    listen: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15.5 9.5a4 4 0 0 1 0 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    sprout: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21v-8m0 0c0-4 3-7 8-7 0 5-3 8-8 7Zm0 0c0-4-3-7-8-7 0 5 3 8 8 7Z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    alert: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4 2.5 20h19L12 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>'
+  };
+  micEl.innerHTML = ICON.mic;
+  speakEl.innerHTML = ICON.volOff;
+
+  // ---- Localised UI strings (hi / en / hinglish; auto = bilingual) ----
+  const STR = {
+    en: { online:"Online", listening:"Listening…", thinking:"Thinking…", speaking:"Speaking…",
+      placeholder:"Ask anything…", send:"Send", retry:"Retry", edit:"Edit",
+      clear:"Clear chat", about:"About", newMsg:"New message ↓", basic:"Basic mode",
+      copy:"Copy reply", listen:"Listen to reply", still:"Still working, one moment…",
+      netErr:"I could not reach the assistant. Check your connection and try again. Your question is saved below.",
+      timeoutErr:"That took too long. Please try again. Your question is saved below.",
+      micDenied:"Microphone permission was not given. Tap the lock/site icon in the browser address bar, allow Microphone, then tap the mic again. Or type your question.",
+      noSpeech:"I could not hear anything. Tap the mic and speak again, or type your question.",
+      sttFail:"I could not understand that clearly. Please speak again, or type your question.",
+      needChrome:"Voice input needs Chrome (or Edge) with microphone permission. Typing still works here.",
+      liveListen:"Listening… speak now", liveThink:"Thinking…", liveSpeak:"Speaking…",
+      liveHintSpeak:"Tap the orb to interrupt", liveHintListen:"Speak, I will answer aloud",
+      liveGreet:"Namaste! I am the Crop Assistant. What would you like to ask?",
+      liveSilence:"I am listening, please speak. You can ask any farming question.",
+      liveEnded:"Live chat ended", typeInstead:"Type instead",
+      followups:["Tell me about rice","How much fertiliser for wheat?","Tomato pests, what to do?"],
+      resultQ:(b)=>"My result shows "+b+". How should I take care of this crop?",
+      context:(b)=>"Result: "+b },
+    hi: { online:"ऑनलाइन", listening:"सुन रहा हूँ…", thinking:"सोच रहा हूँ…", speaking:"बोल रहा हूँ…",
+      placeholder:"कुछ पूछें…", send:"भेजें", retry:"फिर कोशिश करें", edit:"बदलें",
+      clear:"चैट साफ़ करें", about:"जानकारी", newMsg:"नया संदेश ↓", basic:"बेसिक मोड",
+      copy:"जवाब कॉपी करें", listen:"जवाब सुनें", still:"थोड़ा समय लग रहा है…",
+      netErr:"सहायक से संपर्क नहीं हो सका। इंटरनेट जाँचकर फिर कोशिश करें। आपका सवाल नीचे सुरक्षित है।",
+      timeoutErr:"जवाब में ज़्यादा समय लग गया। फिर कोशिश करें। आपका सवाल नीचे सुरक्षित है।",
+      micDenied:"माइक की अनुमति नहीं मिली। ब्राउज़र के एड्रेस बार में लॉक/साइट आइकन दबाकर Microphone की अनुमति दें, फिर माइक दबाएँ। या लिखकर पूछ लें।",
+      noSpeech:"कुछ सुनाई नहीं दिया। माइक दबाकर फिर बोलें, या लिखकर पूछ लें।",
+      sttFail:"आवाज़ साफ़ समझ नहीं आई। फिर से बोलें, या लिखकर पूछ लें।",
+      needChrome:"आवाज़ से पूछने के लिए Chrome (या Edge) और माइक की अनुमति चाहिए। लिखकर भी पूछ सकते हैं।",
+      liveListen:"सुन रहा हूँ… बोलिए", liveThink:"सोच रहा हूँ…", liveSpeak:"बोल रहा हूँ…",
+      liveHintSpeak:"रोकने के लिए गोले को दबाएँ", liveHintListen:"बोलिए, मैं बोलकर जवाब दूँगा",
+      liveGreet:"नमस्ते! मैं फसल सहायक हूँ। बोलिए, क्या पूछना है?",
+      liveSilence:"मैं सुन रहा हूँ, आप बोलिए। कोई भी सवाल पूछ सकते हैं।",
+      liveEnded:"लाइव बात खत्म हुई", typeInstead:"लिखकर पूछें",
+      followups:["धान के बारे में बताइए","गेहूँ में खाद कितनी डालूँ?","टमाटर में कीड़े लग गए, क्या करूँ?"],
+      resultQ:(b)=>"मेरे परिणाम में "+b+" आया है। इस फसल की देखभाल कैसे करूँ?",
+      context:(b)=>"परिणाम: "+b },
+    hinglish: { online:"Online", listening:"Sun raha hu…", thinking:"Soch raha hu…", speaking:"Bol raha hu…",
+      placeholder:"Kuch poochiye…", send:"Bhejein", retry:"Phir try karein", edit:"Badlein",
+      clear:"Chat saaf karein", about:"About", newMsg:"Naya message ↓", basic:"Basic mode",
+      copy:"Reply copy karein", listen:"Reply sunein", still:"Thoda time lag raha hai…",
+      netErr:"Assistant se connect nahi ho paya. Internet check karke phir try karein. Aapka sawaal neeche safe hai.",
+      timeoutErr:"Jawab me zyada time lag gaya. Phir try karein. Aapka sawaal neeche safe hai.",
+      micDenied:"Mic ki permission nahi mili. Browser ke address bar me lock/site icon dabakar Microphone allow karein, phir mic dabayein. Ya likh kar pooch lein.",
+      noSpeech:"Kuch sunai nahi diya. Mic dabakar phir boliye, ya likh kar pooch lein.",
+      sttFail:"Awaaz saaf samajh nahi aayi. Phir se boliye, ya likh kar pooch lein.",
+      needChrome:"Voice ke liye Chrome (ya Edge) aur mic permission chahiye. Likh kar bhi pooch sakte hain.",
+      liveListen:"Sun raha hu… boliye", liveThink:"Soch raha hu…", liveSpeak:"Bol raha hu…",
+      liveHintSpeak:"Rokne ke liye gole ko dabayein", liveHintListen:"Boliye, main bol kar jawab dunga",
+      liveGreet:"Namaste! Main Crop Assistant hu. Boliye, kya poochna hai?",
+      liveSilence:"Main sun raha hu, aap boliye. Koi bhi sawaal pooch sakte hain.",
+      liveEnded:"Live baat khatm hui", typeInstead:"Likh kar poochiye",
+      followups:["Dhan ke baare me batao","Gehu me khaad kitni dalu?","Tomato me keede lag gaye, kya karu?"],
+      resultQ:(b)=>"Mere result me "+b+" aaya hai. Is fasal ki dekhbhal kaise karu?",
+      context:(b)=>"Result: "+b }
+  };
+  STR.auto = Object.assign({}, STR.hinglish, {
+    online:"Online", placeholder:"Ask anything… कुछ पूछें",
+    followups:["मेरे खेत के लिए कौन सी फसल सही रहेगी?","Gehu me khaad kitni dalu?","Tell me about rice"] });
 
   // ---- Language selection ----
   // IBM Watson STT has a Hindi model (hi-IN_Telephony) but no Hindi
   // multimedia model, and IBM TTS has no Hindi voice at all. So Hindi
   // and other Indian languages are captured and spoken with the
   // browser's Web Speech service in the correct language; English
-  // uses IBM Watson STT/TTS. Auto listens as Hindi (hi-IN), which
-  // also captures Hinglish speech well on Chrome.
-  const langEl = document.getElementById("chat-lang");
+  // uses IBM Watson STT/TTS. Auto listens as Hindi (hi-IN).
   let selectedLang = "auto";
   try { selectedLang = localStorage.getItem("crop-lang") || "auto"; } catch (e) {}
-  if (langEl) {
-    if ([...langEl.options].some((o) => o.value === selectedLang)) langEl.value = selectedLang;
-    else selectedLang = "auto";
-    langEl.addEventListener("change", () => {
-      selectedLang = langEl.value;
-      try { localStorage.setItem("crop-lang", selectedLang); } catch (e) {}
-      if (liveOn) stopLive();
-    });
+  if ([...langEl.options].some((o) => o.value === selectedLang)) langEl.value = selectedLang;
+  else selectedLang = "auto";
+  function uiKey() {
+    if (selectedLang === "hi-IN" || selectedLang === "mr-IN") return "hi";
+    if (selectedLang === "hinglish") return "hinglish";
+    if (selectedLang === "en-IN") return "en";
+    if (selectedLang === "auto") return "auto";
+    return "en";
   }
+  const t = () => STR[uiKey()];
+  function applyStrings() {
+    inputEl.placeholder = t().placeholder;
+    $("menu-clear-label").textContent = t().clear;
+    $("menu-about-label").textContent = t().about;
+    newMsgEl.textContent = t().newMsg;
+    $("live-type").textContent = t().typeInstead + (uiKey() === "en" ? "" : "");
+    if (!liveOn) setStatus("online");
+    updateSend();
+  }
+  langEl.addEventListener("change", () => {
+    selectedLang = langEl.value;
+    try { localStorage.setItem("crop-lang", selectedLang); } catch (e) {}
+    if (liveOn) stopLive();
+    applyStrings();
+  });
   function recognitionLang() {
     return (selectedLang === "auto" || selectedLang === "hinglish") ? "hi-IN" : selectedLang;
   }
-  function useBrowserCapture() {
-    // Hindi/Indian languages: browser recognition in that language.
-    // English: IBM Watson STT. No browser recognition -> IBM fallback.
-    return selectedLang !== "en-IN" && !!Recognition;
-  }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function useBrowserCapture() { return selectedLang !== "en-IN" && !!Recognition; }
   function detectScriptLang(text) {
-    const t = String(text || "");
-    if (/[\u0900-\u097F]/.test(t)) return "hi-IN"; // Devanagari
-    if (/[\u0980-\u09FF]/.test(t)) return "bn-IN";
-    if (/[\u0B80-\u0BFF]/.test(t)) return "ta-IN";
-    if (/[\u0C00-\u0C7F]/.test(t)) return "te-IN";
-    if (/[\u0A80-\u0AFF]/.test(t)) return "gu-IN";
-    if (/[\u0C80-\u0CFF]/.test(t)) return "kn-IN";
-    if (/[\u0D00-\u0D7F]/.test(t)) return "ml-IN";
-    if (/[\u0A00-\u0A7F]/.test(t)) return "pa-IN";
-    if (/[\u0B00-\u0B7F]/.test(t)) return "or-IN";
-    if (/[\u0600-\u06FF]/.test(t)) return "ur-IN";
-    return null; // Latin script: English or Hinglish
+    const s = String(text || "");
+    if (/[\u0900-\u097F]/.test(s)) return "hi-IN";
+    if (/[\u0980-\u09FF]/.test(s)) return "bn-IN";
+    if (/[\u0B80-\u0BFF]/.test(s)) return "ta-IN";
+    if (/[\u0C00-\u0C7F]/.test(s)) return "te-IN";
+    if (/[\u0A80-\u0AFF]/.test(s)) return "gu-IN";
+    if (/[\u0C80-\u0CFF]/.test(s)) return "kn-IN";
+    if (/[\u0D00-\u0D7F]/.test(s)) return "ml-IN";
+    if (/[\u0A00-\u0A7F]/.test(s)) return "pa-IN";
+    if (/[\u0B00-\u0B7F]/.test(s)) return "or-IN";
+    if (/[\u0600-\u06FF]/.test(s)) return "ur-IN";
+    return null;
   }
   function looksHinglish(text) {
     const words = String(text || "").toLowerCase().match(/[a-z]+/g) || [];
@@ -245,17 +343,20 @@ if (typeof document !== "undefined") {
     for (const w of words) if (markers.has(w)) hits++;
     return hits >= 2;
   }
-  let currentAudio = null; // IBM TTS audio element currently playing
-  let currentSpeakResolve = null; // resolves the pending speak() promise
 
+  // ---- Status line ----
+  function setStatus(state) {
+    const map = { online: t().online, listening: t().listening, thinking: t().thinking, speaking: t().speaking };
+    statusEl.textContent = map[state] || t().online;
+  }
+
+  // ---- Speech output (IBM Watson TTS for English, browser otherwise) ----
+  let currentAudio = null, currentSpeakResolve = null;
   function stopSpeaking() {
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    // pause()/cancel() do not reliably fire onended, so resolve manually;
-    // otherwise the live loop waits forever after Stop or barge-in.
     if (currentSpeakResolve) { const r = currentSpeakResolve; currentSpeakResolve = null; r(); }
   }
-
   function speakWithBrowser(clean, onDone, lang) {
     if (!("speechSynthesis" in window)) { if (onDone) onDone(); return; }
     window.speechSynthesis.cancel();
@@ -267,46 +368,41 @@ if (typeof document !== "undefined") {
                   voices.find((v) => v.lang === "en-IN") ||
                   voices.find((v) => v.lang && v.lang.startsWith("en"));
     if (voice) utter.voice = voice;
-    utter.lang = want; // lang tag helps even if no exact voice installed
+    utter.lang = want;
     utter.rate = 0.98;
     if (onDone) { utter.onend = onDone; utter.onerror = onDone; }
     window.speechSynthesis.speak(utter);
   }
-
-  // Voice replies, routed by language: Hindi/Indian-language replies
-  // are spoken by the browser voice for that language (IBM TTS has no
-  // Hindi voice); Hinglish by an Indian-English browser voice; plain
-  // English by IBM Watson Text to Speech. Resolves when speech ends,
-  // which the live conversation loop waits for.
   function speak(text, force) {
     if (!force && !voiceRepliesOn) return Promise.resolve();
     const clean = cleanForSpeech(text);
     if (!clean) return Promise.resolve();
     stopSpeaking();
+    setStatus("speaking");
+    const doneStatus = () => { if (!liveOn) setStatus("online"); };
     const scriptLang = detectScriptLang(clean);
     const browserLang = scriptLang ||
       (selectedLang === "hinglish" || looksHinglish(clean) ? "en-IN" : null) ||
       (selectedLang !== "auto" && selectedLang !== "en-IN" ? selectedLang : null);
     if (browserLang) {
       return new Promise((resolve) => {
-        if (!("speechSynthesis" in window)) return resolve();
-        currentSpeakResolve = resolve;
-        speakWithBrowser(clean, () => { currentSpeakResolve = null; resolve(); }, browserLang);
+        if (!("speechSynthesis" in window)) { doneStatus(); return resolve(); }
+        currentSpeakResolve = () => { doneStatus(); resolve(); };
+        speakWithBrowser(clean, () => { currentSpeakResolve = null; doneStatus(); resolve(); }, browserLang);
       });
     }
     return (async () => {
       try {
         const res = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: clean })
         });
         if (!res.ok) throw new Error("tts unavailable");
         const blob = await res.blob();
-        if (!force && !voiceRepliesOn) return;
+        if (!force && !voiceRepliesOn) { doneStatus(); return; }
         await new Promise((resolve) => {
           currentAudio = new Audio(URL.createObjectURL(blob));
-          const done = () => { currentSpeakResolve = null; resolve(); };
+          const done = () => { currentSpeakResolve = null; doneStatus(); resolve(); };
           currentSpeakResolve = done;
           currentAudio.onended = done;
           currentAudio.onerror = done;
@@ -315,109 +411,321 @@ if (typeof document !== "undefined") {
       } catch (e) {
         if (force || voiceRepliesOn) {
           await new Promise((resolve) => {
-            if (!("speechSynthesis" in window)) return resolve();
-            currentSpeakResolve = resolve;
-            speakWithBrowser(clean, () => { currentSpeakResolve = null; resolve(); }, "en-IN");
+            if (!("speechSynthesis" in window)) { doneStatus(); return resolve(); }
+            currentSpeakResolve = () => { doneStatus(); resolve(); };
+            speakWithBrowser(clean, () => { currentSpeakResolve = null; doneStatus(); resolve(); }, "en-IN");
           });
-        }
+        } else doneStatus();
       }
     })();
   }
-
   speakEl.addEventListener("click", () => {
     voiceRepliesOn = !voiceRepliesOn;
-    speakEl.textContent = voiceRepliesOn ? "🔊" : "🔇";
+    speakEl.innerHTML = voiceRepliesOn ? ICON.volOn : ICON.volOff;
     speakEl.classList.toggle("on", voiceRepliesOn);
     speakEl.setAttribute("aria-pressed", String(voiceRepliesOn));
-    if (voiceRepliesOn) speak("Voice replies are on. Ask me about a crop.");
+    if (voiceRepliesOn) speak(uiKey() === "hi" ? "आवाज़ वाले जवाब चालू हैं। फसल के बारे में पूछिए।" : "Voice replies are on. Ask me about a crop.");
     else stopSpeaking();
   });
 
-  function addMessage(text, who) {
-    const div = document.createElement("div");
-    div.className = "msg " + who;
-    div.textContent = text;
-    listEl.appendChild(div);
-    listEl.scrollTop = listEl.scrollHeight;
+  // ---- Message rendering ----
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   }
-
-  function formValues() {
-    const values = {};
-    for (const f of FEATURES) values[f] = parseFloat(document.getElementById(f).value);
-    return values;
+  // Safe lightweight markdown: **bold**, bullet lines, line breaks.
+  function renderMarkdown(text) {
+    const lines = String(text || "").split("\n");
+    let html = "", inList = false;
+    const inline = (s) => escapeHtml(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    for (const raw of lines) {
+      const line = raw.trim();
+      const bullet = line.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
+      if (bullet) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += "<li>" + inline(bullet[1]) + "</li>";
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        if (line) html += "<p>" + inline(line) + "</p>";
+      }
+    }
+    if (inList) html += "</ul>";
+    return html || "<p></p>";
   }
+  function fmtTime(ts) {
+    try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+    catch (e) { return ""; }
+  }
+  function scrollCheck() {
+    nearBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 90;
+    if (nearBottom) newMsgEl.hidden = true;
+  }
+  listEl.addEventListener("scroll", scrollCheck);
+  function maybeScroll(force) {
+    if (force || nearBottom) {
+      listEl.scrollTop = listEl.scrollHeight;
+      newMsgEl.hidden = true;
+    } else {
+      newMsgEl.hidden = popupEl.hidden;
+    }
+  }
+  newMsgEl.addEventListener("click", () => { listEl.scrollTop = listEl.scrollHeight; newMsgEl.hidden = true; });
 
   const chatHistory = [];
+  function saveHistory() {
+    try { sessionStorage.setItem("crop-chat", JSON.stringify(chatHistory.slice(-20))); } catch (e) {}
+  }
+  function hideEmpty() { if (emptyEl) emptyEl.hidden = true; }
 
-  // LLM first (NVIDIA NIM via /api/chat with form values + model top-3
-  // as context); built-in answers if the LLM backend is unavailable.
+  function addMessage(text, who, opts) {
+    opts = opts || {};
+    hideEmpty();
+    const ts = opts.ts || Date.now();
+    const row = document.createElement("div");
+    row.className = "msg-row " + who + (lastWho !== who ? " group-start" : "");
+    if (who === "assistant") {
+      const ava = document.createElement("span");
+      ava.className = "msg-ava" + (lastWho === "assistant" ? " spacer" : "");
+      ava.setAttribute("aria-hidden", "true");
+      if (lastWho !== "assistant") ava.innerHTML = ICON.sprout;
+      row.appendChild(ava);
+    }
+    const col = document.createElement("div");
+    col.className = "msg-col";
+    const bubble = document.createElement("div");
+    bubble.className = "msg " + who;
+    if (detectScriptLang(text) === "hi-IN") bubble.lang = "hi";
+    bubble.innerHTML = renderMarkdown(text);
+    col.appendChild(bubble);
+    const meta = document.createElement("div");
+    meta.className = "msg-meta";
+    if (opts.basic) {
+      const tag = document.createElement("span");
+      tag.className = "basic-tag"; tag.textContent = t().basic;
+      meta.appendChild(tag);
+    }
+    const time = document.createElement("span");
+    time.className = "msg-time"; time.textContent = fmtTime(ts);
+    meta.appendChild(time);
+    if (who === "assistant") {
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button"; copyBtn.className = "msg-act";
+      copyBtn.innerHTML = ICON.copy;
+      copyBtn.title = t().copy; copyBtn.setAttribute("aria-label", t().copy);
+      copyBtn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(text); } catch (e) {}
+        copyBtn.innerHTML = ICON.check;
+        setTimeout(() => { copyBtn.innerHTML = ICON.copy; }, 1400);
+      });
+      const listenBtn = document.createElement("button");
+      listenBtn.type = "button"; listenBtn.className = "msg-act";
+      listenBtn.innerHTML = ICON.listen;
+      listenBtn.title = t().listen; listenBtn.setAttribute("aria-label", t().listen);
+      listenBtn.addEventListener("click", () => speak(text, true));
+      meta.appendChild(copyBtn); meta.appendChild(listenBtn);
+    }
+    col.appendChild(meta);
+    row.appendChild(col);
+    listEl.appendChild(row);
+    lastWho = who;
+    maybeScroll(who === "user" || opts.forceScroll);
+    return row;
+  }
+
+  function addErrorCard(message, question) {
+    hideEmpty();
+    const card = document.createElement("div");
+    card.className = "error-card";
+    card.setAttribute("role", "alert");
+    const head = document.createElement("div");
+    head.className = "eh";
+    head.innerHTML = ICON.alert;
+    const span = document.createElement("span");
+    span.textContent = message;
+    head.appendChild(span);
+    card.appendChild(head);
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    if (question) {
+      const retry = document.createElement("button");
+      retry.type = "button"; retry.className = "retry"; retry.textContent = t().retry;
+      retry.addEventListener("click", () => { card.remove(); lastWho = null; ask(question, { skipUser: true }); });
+      const edit = document.createElement("button");
+      edit.type = "button"; edit.className = "edit"; edit.textContent = t().edit;
+      edit.addEventListener("click", () => {
+        inputEl.value = question; autogrow(); updateSend(); inputEl.focus();
+      });
+      acts.appendChild(retry); acts.appendChild(edit);
+      card.appendChild(acts);
+    }
+    listEl.appendChild(card);
+    lastWho = null;
+    maybeScroll(true);
+    return card;
+  }
+
+  function showFollowups() {
+    followEl.innerHTML = "";
+    for (const q of t().followups.slice(0, 3)) {
+      const chip = document.createElement("button");
+      chip.type = "button"; chip.className = "chip"; chip.textContent = q;
+      chip.addEventListener("click", () => ask(q));
+      followEl.appendChild(chip);
+    }
+    followEl.hidden = false;
+  }
+  function hideFollowups() { followEl.hidden = true; followEl.innerHTML = ""; }
+
+  // ---- Prediction context pill (only after an actual Predict) ----
+  function showContext() {
+    if (!predictionContext || !predictionContext.top3.length) return;
+    const best = predictionContext.top3[0];
+    contextText.textContent = t().context(titleCase(best.crop) + " (" + CROP_HINDI[best.crop] + ") " + best.confidence.toFixed(1) + "%");
+    contextRow.hidden = false;
+    contextActive = true;
+  }
+  document.addEventListener("crop-prediction", (e) => {
+    predictionContext = e.detail;
+    showContext();
+  });
+  $("context-remove").addEventListener("click", () => {
+    contextActive = false;
+    contextRow.hidden = true;
+  });
+
+  // ---- Ask flow: one request at a time, 25s timeout ----
   async function getReply(q, voice) {
-    const values = formValues();
+    const ctx = { voice: !!voice, language: selectedLang };
+    if (contextActive && predictionContext) {
+      ctx.formValues = predictionContext.values;
+      ctx.top3 = predictionContext.top3;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: q,
-          history: chatHistory.slice(-8),
-          context: { formValues: values, top3: predictAll(values).slice(0, 3), voice: !!voice, language: selectedLang }
-        })
+        body: JSON.stringify({ message: q, history: chatHistory.slice(-8), context: ctx }),
+        signal: ctrl.signal
       });
-      if (!res.ok) throw new Error("chat unavailable");
+      if (!res.ok) throw Object.assign(new Error("chat unavailable"), { kind: "network" });
       const data = await res.json();
-      if (data.text && data.text.trim()) return data.text.trim();
-      throw new Error("empty reply");
+      if (data.text && data.text.trim()) return { text: data.text.trim(), basic: false };
+      throw Object.assign(new Error("empty reply"), { kind: "network" });
     } catch (e) {
-      return answerQuestion(q, values);
+      if (e && e.name === "AbortError") e.kind = "timeout";
+      else if (!e.kind) e.kind = "network";
+      // Built-in fallback: specific crop/topic/prediction answers are
+      // shown labelled Basic mode; otherwise surface an error card.
+      const fallback = answerQuestion(q, (contextActive && predictionContext) ? predictionContext.values : null);
+      const clarifying = fallback.indexOf("Samajh nahi aaya") === 0;
+      if (!clarifying) return { text: fallback, basic: true };
+      throw Object.assign(e, { fallback });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  async function ask(text) {
-    const q = (text || "").trim();
-    if (!q) return;
-    addMessage(q, "user");
-    inputEl.value = "";
-    const typing = document.createElement("div");
-    typing.className = "msg assistant typing";
-    typing.textContent = "Soch raha hu…";
-    listEl.appendChild(typing);
-    listEl.scrollTop = listEl.scrollHeight;
-    const reply = await getReply(q, false);
-    typing.remove();
-    addMessage(reply, "assistant");
-    chatHistory.push({ role: "user", content: q }, { role: "assistant", content: reply });
-    speak(reply);
+  function showTyping() {
+    hideEmpty();
+    const row = document.createElement("div");
+    row.className = "msg-row assistant group-start";
+    row.innerHTML = '<span class="msg-ava" aria-hidden="true">' + ICON.sprout + '</span>' +
+      '<div class="msg-col"><div class="msg assistant"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="sr-only" role="status">' + escapeHtml(t().thinking) + '</span>' +
+      '<div class="typing-cap" hidden>' + escapeHtml(t().still) + '</div></div></div>';
+    listEl.appendChild(row);
+    lastWho = "assistant";
+    maybeScroll(true);
+    const capTimer = setTimeout(() => {
+      const cap = row.querySelector(".typing-cap");
+      if (cap) { cap.hidden = false; maybeScroll(false); }
+    }, 8000);
+    return { remove() { clearTimeout(capTimer); row.remove(); } };
   }
 
-  // Voice input: IBM Watson Speech to Text first (record with
-  // MediaRecorder, POST to /api/stt), Web Speech recognition as
-  // fallback when recording or the IBM service is unavailable.
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-  let mediaRecorder = null;
-  let recordStream = null;
-  let recordTimer = null;
+  async function ask(text, opts) {
+    opts = opts || {};
+    const q = (text || "").trim();
+    if (!q || pending) return;
+    pending = true;
+    updateSend();
+    hideFollowups();
+    if (!opts.skipUser) addMessage(q, "user", { forceScroll: true });
+    setStatus("thinking");
+    const typing = showTyping();
+    try {
+      const reply = await getReply(q, !!opts.voice);
+      typing.remove();
+      addMessage(reply.text, "assistant", { basic: reply.basic });
+      chatHistory.push({ role: "user", content: q, ts: Date.now() },
+                       { role: "assistant", content: reply.text, ts: Date.now() });
+      saveHistory();
+      showFollowups();
+      maybeScroll(false);
+      setStatus("online");
+      if (!opts.voice) speak(reply.text);
+      return reply.text;
+    } catch (e) {
+      typing.remove();
+      setStatus("online");
+      addErrorCard(e.kind === "timeout" ? t().timeoutErr : t().netErr, q);
+      if (e.fallback) { addMessage(e.fallback, "assistant", { basic: true }); showFollowups(); }
+      // Draft is never lost: restore the question into the composer.
+      if (!inputEl.value.trim()) { inputEl.value = q; autogrow(); }
+      return null;
+    } finally {
+      pending = false;
+      updateSend();
+    }
+  }
 
+  // ---- Composer ----
+  function autogrow() {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 112) + "px";
+  }
+  function updateSend() {
+    sendEl.disabled = pending || !inputEl.value.trim();
+    sendEl.setAttribute("aria-label", t().send);
+    sendEl.title = t().send;
+  }
+  inputEl.addEventListener("input", () => { autogrow(); updateSend(); });
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      const v = inputEl.value; inputEl.value = ""; autogrow(); updateSend();
+      ask(v);
+    }
+  });
+  sendEl.addEventListener("click", () => {
+    const v = inputEl.value; inputEl.value = ""; autogrow(); updateSend();
+    ask(v);
+  });
+  document.querySelectorAll("#chat-empty [data-q]").forEach((btn) => {
+    btn.addEventListener("click", () => ask(btn.dataset.q));
+  });
+
+  // ---- Voice input (mic button) ----
+  let recognition = null, mediaRecorder = null, recordStream = null, recordTimer = null;
   function resetMicUi() {
     micEl.classList.remove("listening");
-    micEl.textContent = "🎤";
-    inputEl.placeholder = "Ask about a crop… (फसल के बारे में पूछें)";
+    micEl.innerHTML = ICON.mic;
+    inputEl.placeholder = t().placeholder;
+    if (!liveOn) setStatus("online");
   }
-
   function startWebSpeech() {
-    if (!Recognition) {
-      addMessage("Voice input needs Chrome (or Edge) with microphone permission. Typing still works here. · आवाज़ से पूछने के लिए Chrome चाहिए, लिखकर भी पूछ सकते हैं।", "assistant");
-      return;
-    }
+    if (!Recognition) { addErrorCard(t().needChrome, null); return; }
     if (recognition) { recognition.stop(); return; }
     recognition = new Recognition();
     recognition.lang = recognitionLang();
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
-    let finalText = "";
+    let finalText = "", hadError = false;
     micEl.classList.add("listening");
-    micEl.textContent = "⏺️";
-    inputEl.placeholder = "Sun raha hu… boliye (Listening…)";
+    micEl.innerHTML = ICON.stop;
+    inputEl.placeholder = t().listening;
+    setStatus("listening");
     recognition.onresult = (event) => {
       let interim = "";
       for (const result of event.results) {
@@ -425,78 +733,73 @@ if (typeof document !== "undefined") {
         else interim += result[0].transcript;
       }
       inputEl.value = (finalText + interim).trim();
+      autogrow(); updateSend();
     };
     recognition.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        addMessage("Microphone permission was not given, so voice input cannot start. Please allow the microphone, or type your question. · माइक की अनुमति नहीं मिली, लिखकर पूछ लें।", "assistant");
-      } else if (event.error === "no-speech") {
-        addMessage("I could not hear anything. Please tap the mic and speak again, or type your question.", "assistant");
-      }
+      hadError = true;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") addErrorCard(t().micDenied, null);
+      else if (event.error === "no-speech") addErrorCard(t().noSpeech, null);
+      else if (event.error !== "aborted") addErrorCard(t().sttFail, null);
     };
     recognition.onend = () => {
       resetMicUi();
       recognition = null;
-      if (finalText.trim()) ask(finalText);
+      if (!hadError && finalText.trim()) { inputEl.value = ""; autogrow(); updateSend(); ask(finalText); }
     };
     try { recognition.start(); }
     catch (e) { recognition = null; resetMicUi(); }
   }
-
   function stopRecording() {
     if (recordTimer) { clearTimeout(recordTimer); recordTimer = null; }
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
   }
-
   async function startIbmRecording() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     recordStream = stream;
     const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/wav"]
-      .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+      .find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || "";
     mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     const chunks = [];
     mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     mediaRecorder.onstop = async () => {
       resetMicUi();
-      if (recordStream) { recordStream.getTracks().forEach((t) => t.stop()); recordStream = null; }
+      if (recordStream) { recordStream.getTracks().forEach((x) => x.stop()); recordStream = null; }
       const recorder = mediaRecorder;
       mediaRecorder = null;
       const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
       if (!blob.size) { startWebSpeech(); return; }
-      inputEl.placeholder = "Samajh raha hu… (Understanding…)";
+      inputEl.placeholder = t().thinking;
+      setStatus("thinking");
       try {
         const res = await fetch("/api/stt?lang=" + (recognitionLang().startsWith("hi") ? "hi" : "en"), {
-          method: "POST",
-          headers: { "Content-Type": blob.type },
-          body: blob
+          method: "POST", headers: { "Content-Type": blob.type }, body: blob
         });
         if (!res.ok) throw new Error("stt unavailable");
         const data = await res.json();
         resetMicUi();
         if (data.transcript && data.transcript.trim()) ask(data.transcript);
-        else addMessage("I could not hear that clearly. Please tap the mic and speak again, or type your question.", "assistant");
+        else addErrorCard(t().sttFail, null);
       } catch (e) {
         resetMicUi();
         startWebSpeech();
       }
     };
     micEl.classList.add("listening");
-    micEl.textContent = "⏺️";
-    inputEl.placeholder = "Boliye, phir mic dobara dabayein (Speak, then tap mic again)";
+    micEl.innerHTML = ICON.stop;
+    inputEl.placeholder = t().listening;
+    setStatus("listening");
     mediaRecorder.start();
-    recordTimer = setTimeout(stopRecording, 20000); // 20s cap
+    recordTimer = setTimeout(stopRecording, 20000);
   }
-
   micEl.addEventListener("click", async () => {
     if (mediaRecorder) { stopRecording(); return; }
     if (recognition) { recognition.stop(); return; }
-    // Hindi/Indian languages: browser recognition in that language
-    // captures far better than IBM's English model. English: IBM STT.
     if (useBrowserCapture()) { startWebSpeech(); return; }
     if (navigator.mediaDevices && window.MediaRecorder) {
       try { await startIbmRecording(); return; }
       catch (e) {
         if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) {
-          addMessage("Microphone permission was not given, so voice input cannot start. Please allow the microphone, or type your question. · माइक की अनुमति नहीं मिली, लिखकर पूछ लें।", "assistant");
+          addErrorCard(t().micDenied, null);
           return;
         }
       }
@@ -504,51 +807,37 @@ if (typeof document !== "undefined") {
     startWebSpeech();
   });
 
-  sendEl.addEventListener("click", () => ask(inputEl.value));
-  inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(inputEl.value); });
-  document.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => ask(chip.textContent));
-  });
+  // ---- Live voice conversation (full-panel takeover) ----
+  const liveBtn = $("chat-live"), livePanel = $("live-panel"), liveOrb = $("live-orb");
+  const liveStatus = $("live-status"), liveText = $("live-text"), liveHint = $("live-hint");
+  const liveTimerEl = $("live-timer");
+  let liveOn = false, liveStarting = false, liveStream = null, liveRecorder = null;
+  let liveAudioCtx = null, liveState = "idle", liveSilencePrompts = 0;
+  let liveStartedAt = 0, liveTimerInt = null, liveTurns = 0;
 
-  // ---- Live voice conversation ----
-  // One tap: listen (IBM STT) -> think (LLM) -> speak (IBM TTS) ->
-  // listen again, until the user taps Stop or closes the popup.
-  // Silence detection ends each utterance automatically; tapping the
-  // orb while the assistant speaks barges in and starts listening.
-  const liveBtn = document.getElementById("chat-live");
-  const livePanel = document.getElementById("live-panel");
-  const liveOrb = document.getElementById("live-orb");
-  const liveStatus = document.getElementById("live-status");
-  const liveText = document.getElementById("live-text");
-  const liveStop = document.getElementById("live-stop");
-  let liveOn = false;
-  let liveStarting = false;
-  const popupForLive = document.getElementById("chat-popup");
-  let liveStream = null;
-  let liveRecorder = null;
-  let liveAudioCtx = null;
-  let liveState = "idle"; // listening | thinking | speaking
-  let liveSilencePrompts = 0;
-
-  function setLiveUi(state, status, text) {
+  function fmtDur(ms) {
+    const s = Math.floor(ms / 1000);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  function setLiveUi(state, text) {
     liveState = state;
     livePanel.dataset.state = state;
-    if (status) liveStatus.textContent = status;
+    const labels = { listening: t().liveListen, thinking: t().liveThink, speaking: t().liveSpeak };
+    liveStatus.textContent = labels[state] || "Live";
+    liveHint.textContent = state === "speaking" ? t().liveHintSpeak
+      : state === "listening" ? t().liveHintListen : "";
     if (text !== undefined) liveText.textContent = text;
+    setStatus(state === "idle" ? "online" : state);
   }
 
   function recordUtterance() {
-    // Resolves with an audio Blob, or null if nothing was said.
     return new Promise((resolve) => {
       const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
-        .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+        .find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || "";
       const recorder = new MediaRecorder(liveStream, mimeType ? { mimeType } : undefined);
       liveRecorder = recorder;
       const chunks = [];
       recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-
-      // Voice activity detection: stop after 1.3s of silence once
-      // speech was heard; give up after 9s of no speech; cap 25s.
       if (liveAudioCtx.state === "suspended") liveAudioCtx.resume().catch(() => {});
       const analyser = liveAudioCtx.createAnalyser();
       analyser.fftSize = 512;
@@ -556,8 +845,7 @@ if (typeof document !== "undefined") {
       source.connect(analyser);
       const buf = new Uint8Array(analyser.fftSize);
       const started = Date.now();
-      let speechAt = 0;
-      let lastLoud = 0;
+      let speechAt = 0, lastLoud = 0;
       const timer = setInterval(() => {
         if (!liveOn || recorder.state === "inactive") { clearInterval(timer); return; }
         analyser.getByteTimeDomainData(buf);
@@ -570,7 +858,6 @@ if (typeof document !== "undefined") {
         else if (!speechAt && now - started > 9000) { clearInterval(timer); recorder.stop(); }
         else if (now - started > 25000) { clearInterval(timer); recorder.stop(); }
       }, 90);
-
       recorder.onstop = () => {
         clearInterval(timer);
         try { source.disconnect(); } catch (e) {}
@@ -583,8 +870,6 @@ if (typeof document !== "undefined") {
     });
   }
 
-  // One-shot browser recognition in the selected language. Primary
-  // capture for Hindi/Indian languages; fallback for English.
   let liveRecognition = null;
   function webSpeechOnce(onInterim) {
     return new Promise((resolve) => {
@@ -594,13 +879,12 @@ if (typeof document !== "undefined") {
       rec.lang = recognitionLang();
       rec.interimResults = true;
       rec.maxAlternatives = 1;
-      let finalText = "";
-      let done = false;
-      const finish = (t) => {
+      let finalText = "", done = false;
+      const finish = (x) => {
         if (done) return;
         done = true;
         if (liveRecognition === rec) liveRecognition = null;
-        resolve((t || "").trim());
+        resolve((x || "").trim());
       };
       rec.onresult = (e) => {
         let interim = "";
@@ -610,7 +894,12 @@ if (typeof document !== "undefined") {
         }
         if (onInterim) onInterim((finalText + interim).trim());
       };
-      rec.onerror = () => finish(finalText);
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          if (liveOn) { stopLive(); addErrorCard(t().micDenied, null); }
+        }
+        finish(finalText);
+      };
       rec.onend = () => finish(finalText);
       setTimeout(() => { try { rec.stop(); } catch (e) {} finish(finalText); }, 15000);
       try { rec.start(); } catch (e) { finish(""); }
@@ -619,9 +908,7 @@ if (typeof document !== "undefined") {
 
   async function transcribe(blob) {
     const res = await fetch("/api/stt?lang=" + (recognitionLang().startsWith("hi") ? "hi" : "en"), {
-      method: "POST",
-      headers: { "Content-Type": blob.type },
-      body: blob
+      method: "POST", headers: { "Content-Type": blob.type }, body: blob
     });
     if (!res.ok) throw new Error("stt unavailable");
     const data = await res.json();
@@ -630,25 +917,22 @@ if (typeof document !== "undefined") {
 
   async function liveLoop() {
     while (liveOn) {
-      setLiveUi("listening", "🎧 Sun raha hu… boliye (rokne ke liye Stop dabayein)", "");
+      setLiveUi("listening", "");
       let question = "";
       if (useBrowserCapture()) {
-        // Hindi/Indian language: browser recognition in that language,
-        // interim transcript shown live so the user sees it heard right.
-        question = await webSpeechOnce((t) => {
-          if (liveOn && t) setLiveUi("listening", "🎧 Sun raha hu…", t);
+        question = await webSpeechOnce((x) => {
+          if (liveOn && x) setLiveUi("listening", x);
         });
       } else {
-        // English (or no browser recognition): record + IBM Watson STT.
         let blob = null;
         try { blob = await recordUtterance(); } catch (e) { blob = null; }
         if (!liveOn) break;
         if (blob) {
-          setLiveUi("thinking", "🤔 Samajh raha hu…", "");
+          setLiveUi("thinking", "");
           try { question = await transcribe(blob); }
           catch (e) {
             if (!liveOn) break;
-            setLiveUi("listening", "🎧 Sun raha hu… boliye (rokne ke liye Stop dabayein)", "");
+            setLiveUi("listening", "");
             question = await webSpeechOnce();
           }
         }
@@ -657,21 +941,32 @@ if (typeof document !== "undefined") {
       if (!question) {
         liveSilencePrompts++;
         if (liveSilencePrompts === 1) {
-          setLiveUi("speaking", "🔊 Bol raha hu", "Main sun raha hu, aap boliye. Koi bhi sawaal pooch sakte hain.");
-          await speak("Main sun raha hu, aap boliye. Koi bhi sawaal pooch sakte hain.", true);
+          setLiveUi("speaking", t().liveSilence);
+          await speak(t().liveSilence, true);
         } else {
           await new Promise((r) => setTimeout(r, 400));
         }
         continue;
       }
       liveSilencePrompts = 0;
+      liveTurns++;
       addMessage(question, "user");
-      setLiveUi("thinking", "🤔 Soch raha hu…", "Aap: " + question);
-      const reply = await getReply(question, true);
+      setLiveUi("thinking", question);
+      setStatus("thinking");
+      let reply = null;
+      try {
+        const r = await getReply(question, true);
+        reply = r.text;
+        addMessage(reply, "assistant", { basic: r.basic });
+      } catch (e) {
+        reply = e.fallback || t().netErr;
+        addMessage(reply, "assistant", { basic: true });
+      }
+      chatHistory.push({ role: "user", content: question, ts: Date.now() },
+                       { role: "assistant", content: reply, ts: Date.now() });
+      saveHistory();
       if (!liveOn) break;
-      addMessage(reply, "assistant");
-      chatHistory.push({ role: "user", content: question }, { role: "assistant", content: reply });
-      setLiveUi("speaking", "🔊 Bol raha hu (rokne ke liye gola dabayein)", reply);
+      setLiveUi("speaking", reply);
       await speak(reply, true);
     }
   }
@@ -680,14 +975,11 @@ if (typeof document !== "undefined") {
     if (liveOn || liveStarting) return;
     liveStarting = true;
     if (useBrowserCapture()) {
-      // Browser recognition manages its own microphone; opening a
-      // second getUserMedia stream can block it on Android Chrome.
-      liveStream = null;
-      liveAudioCtx = null;
+      liveStream = null; liveAudioCtx = null;
     } else {
       if (!navigator.mediaDevices || !window.MediaRecorder) {
         liveStarting = false;
-        addMessage("Live voice ke liye Chrome (ya Edge) aur microphone chahiye. Likh kar bhi pooch sakte hain.", "assistant");
+        addErrorCard(t().needChrome, null);
         return;
       }
       try {
@@ -696,7 +988,7 @@ if (typeof document !== "undefined") {
         });
       } catch (e) {
         liveStarting = false;
-        addMessage("Microphone ki anumati nahi mili, isliye live baat shuru nahi ho sakti. Mic allow karke phir try karein, ya likh kar pooch lein.", "assistant");
+        addErrorCard(t().micDenied, null);
         return;
       }
       liveAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -705,64 +997,170 @@ if (typeof document !== "undefined") {
     liveStarting = false;
     liveOn = true;
     liveSilencePrompts = 0;
+    liveTurns = 0;
+    liveStartedAt = Date.now();
+    liveTimerEl.textContent = "00:00";
+    liveTimerInt = setInterval(() => { liveTimerEl.textContent = fmtDur(Date.now() - liveStartedAt); }, 500);
+    hideEmpty();
     livePanel.hidden = false;
-    if (popupForLive) popupForLive.classList.add("live-on");
-    liveBtn.classList.add("on");
-    liveBtn.textContent = "⏹ Live band karein";
-    setLiveUi("speaking", "🔊 Bol raha hu", "Namaste! Main Crop Assistant hu. Boliye, kya poochna hai?");
-    await speak("Namaste! Main Crop Assistant hu. Boliye, kya poochna hai?", true);
+    popupEl.classList.add("live-on");
+    setLiveUi("speaking", t().liveGreet);
+    await speak(t().liveGreet, true);
     if (liveOn) liveLoop();
   }
 
   function stopLive() {
     liveStarting = false;
     if (!liveOn && livePanel.hidden) return;
+    const dur = liveStartedAt ? Date.now() - liveStartedAt : 0;
+    const turns = liveTurns;
     liveOn = false;
+    if (liveTimerInt) { clearInterval(liveTimerInt); liveTimerInt = null; }
     stopSpeaking();
     if (liveRecognition) { try { liveRecognition.stop(); } catch (e) {} liveRecognition = null; }
     if (liveRecorder && liveRecorder.state !== "inactive") liveRecorder.stop();
-    if (liveStream) { liveStream.getTracks().forEach((t) => t.stop()); liveStream = null; }
+    if (liveStream) { liveStream.getTracks().forEach((x) => x.stop()); liveStream = null; }
     if (liveAudioCtx) { liveAudioCtx.close().catch(() => {}); liveAudioCtx = null; }
     livePanel.hidden = true;
-    if (popupForLive) popupForLive.classList.remove("live-on");
-    liveBtn.classList.remove("on");
-    liveBtn.textContent = "🎙️ Live baat karein";
+    popupEl.classList.remove("live-on");
+    setStatus("online");
+    if (turns > 0 || dur > 3000) {
+      hideEmpty();
+      const chip = document.createElement("div");
+      chip.className = "live-summary";
+      chip.textContent = t().liveEnded + " · " + fmtDur(dur);
+      listEl.appendChild(chip);
+      lastWho = null;
+      maybeScroll(true);
+      showFollowups();
+    }
   }
 
-  liveBtn.addEventListener("click", () => { liveOn ? stopLive() : startLive(); });
-  liveStop.addEventListener("click", stopLive);
+  liveBtn.addEventListener("click", () => { if (!liveOn) startLive(); });
+  $("empty-live").addEventListener("click", startLive);
+  $("live-stop").addEventListener("click", stopLive);
+  $("live-type").addEventListener("click", () => { stopLive(); inputEl.focus(); });
   liveOrb.addEventListener("click", () => {
-    // Barge-in: tap while speaking -> stop audio, loop listens again.
     if (liveOn && liveState === "speaking") stopSpeaking();
   });
-  const heroLive = document.getElementById("hero-live");
+  const heroLive = $("hero-live");
   if (heroLive) heroLive.addEventListener("click", () => { openChat(); startLive(); });
 
-  // Floating popup open/close.
-  const fabEl = document.getElementById("chat-fab");
-  const popupEl = document.getElementById("chat-popup");
-  const closeEl = document.getElementById("chat-close");
+  // ---- Panel open/close, menu, about, focus trap, keyboard viewport ----
+  const menuEl = $("chat-menu"), menuBtn = $("chat-menu-btn"), aboutEl = $("chat-about");
+  function closeMenu() { menuEl.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); }
+  menuBtn.addEventListener("click", () => {
+    const open = menuEl.hidden;
+    menuEl.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+    if (open) $("menu-clear").focus();
+  });
+  document.addEventListener("click", (e) => {
+    if (!menuEl.hidden && !menuEl.contains(e.target) && e.target !== menuBtn && !menuBtn.contains(e.target)) closeMenu();
+  });
+  $("menu-about").addEventListener("click", () => { closeMenu(); aboutEl.hidden = false; $("about-close").focus(); });
+  $("about-close").addEventListener("click", () => { aboutEl.hidden = true; menuBtn.focus(); });
+  $("menu-clear").addEventListener("click", () => {
+    closeMenu();
+    chatHistory.length = 0;
+    try { sessionStorage.removeItem("crop-chat"); } catch (e) {}
+    listEl.querySelectorAll(".msg-row,.error-card,.live-summary").forEach((n) => n.remove());
+    lastWho = null;
+    hideFollowups();
+    if (emptyEl) emptyEl.hidden = false;
+    inputEl.focus();
+  });
+
   function openChat() {
     popupEl.hidden = false;
+    scrimEl.hidden = false;
     fabEl.hidden = true;
-    listEl.scrollTop = listEl.scrollHeight;
-    if (window.matchMedia("(min-width: 640px)").matches) inputEl.focus();
+    document.body.classList.add("chat-lock");
+    listEl.scrollTop = (emptyEl && !emptyEl.hidden) ? 0 : listEl.scrollHeight;
+    nearBottom = true;
+    if (window.matchMedia("(min-width: 641px)").matches) inputEl.focus();
+    else $("chat-close").focus();
   }
   function closeChat() {
+    if (liveOn) stopLive();
     popupEl.hidden = true;
+    scrimEl.hidden = true;
     fabEl.hidden = false;
-    stopLive();
+    document.body.classList.remove("chat-lock");
+    closeMenu();
+    aboutEl.hidden = true;
     if (recognition) recognition.stop();
     if (mediaRecorder) stopRecording();
     stopSpeaking();
+    setStatus("online");
+    fabEl.focus();
   }
   fabEl.addEventListener("click", openChat);
-  closeEl.addEventListener("click", closeChat);
+  $("chat-close").addEventListener("click", closeChat);
+  scrimEl.addEventListener("click", closeChat);
+  const navAssistant = $("nav-assistant");
+  // nav button is wired in index.html to click the FAB; nothing extra here.
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !popupEl.hidden) closeChat();
+    if (popupEl.hidden) return;
+    if (e.key === "Escape") {
+      if (!aboutEl.hidden) { aboutEl.hidden = true; menuBtn.focus(); }
+      else if (!menuEl.hidden) { closeMenu(); menuBtn.focus(); }
+      else if (liveOn) stopLive();
+      else closeChat();
+      return;
+    }
+    if (e.key === "Tab") {
+      const focusables = [...popupEl.querySelectorAll(
+        'button:not([disabled]), select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
-  addMessage("Namaste! 🙏 Main Crop Assistant hu. Kuch bhi poochiye: kaunsi fasal boyein, keede ka upaay, khaad kitni dalen. 🎙️ Live dabakar bol kar bhi baat kar sakte hain.", "assistant");
+  // Keep the composer above the on-screen keyboard.
+  if (window.visualViewport) {
+    const setVvh = () => {
+      document.documentElement.style.setProperty("--vvh", window.visualViewport.height + "px");
+    };
+    window.visualViewport.addEventListener("resize", setVvh);
+    setVvh();
+  }
+
+  // ---- Restore session history (last 20 turns) ----
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("crop-chat") || "[]");
+    if (Array.isArray(saved) && saved.length) {
+      for (const m of saved.slice(-20)) {
+        if (m && m.content && (m.role === "user" || m.role === "assistant")) {
+          addMessage(m.content, m.role, { ts: m.ts, forceScroll: true });
+          chatHistory.push(m);
+        }
+      }
+      if (chatHistory.length) showFollowups();
+    }
+  } catch (e) {}
+
+  applyStrings();
+  autogrow();
+
+  // Public API for page wiring (Ask about this result, QA harness).
+  window.CropAssistant = {
+    open: openChat,
+    close: closeChat,
+    ask: ask,
+    renderMessage: (text, who) => addMessage(text, who || "assistant", { forceScroll: true }),
+    startLive: startLive,
+    stopLive: stopLive,
+    askAboutResult: (best) => {
+      openChat();
+      if (predictionContext) showContext();
+      ask(t().resultQ(best));
+    }
+  };
 }
 
 if (typeof module !== "undefined") module.exports = { answerQuestion, CROP_STATS, cleanForSpeech };

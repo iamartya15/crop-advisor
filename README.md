@@ -1,7 +1,7 @@
 <div align="center">
   <h1>🌾 Crop Advisor — Smart Farming Assistant</h1>
   <p><strong>Enter 7 soil and weather values, get the top 3 crops your field is best suited for — with confidence scores and a farming tip.</strong></p>
-  <p><em>Built for the AICTE–Edunet Foundation IBM SkillsBuild Internship on AI (Nov–Dec 2026), using IBM Bob as the development partner.</em></p>
+  <p><em>Built for the AICTE–Edunet Foundation IBM SkillsBuild Internship on AI (Nov–Dec 2026), IBM Watson Speech to Text and Text to Speech are live in the deployed app; the IBM Bob portal was unavailable during the build, so the front end was built with another AI tool as the mentor allowed (see Mentor checklist).</em></p>
 
   [![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
   [![scikit-learn](https://img.shields.io/badge/scikit--learn-Random%20Forest-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
@@ -60,7 +60,7 @@ This README documents everything in the project, **including what works and what
 
 | Feature | What it does | Status |
 |---|---|---|
-| Live voice conversation | One tap on **🎙️ Live baat karein** starts a continuous spoken conversation: you speak, the assistant answers in voice, then listens again automatically, until you tap Stop. Listening / thinking / speaking states are shown, and tapping the orb while it speaks barges in | ✅ |
+| Live voice conversation | One tap on the **Live** pill starts a continuous spoken conversation: you speak, the assistant answers in voice, then listens again automatically, until you tap Stop. Listening / thinking / speaking states are shown, and tapping the orb while it speaks barges in | ✅ |
 | IBM Watson Speech to Text | Real IBM Cloud service (Lite plan, us-south) converts voice questions to text through the `/api/stt` serverless backend; browser Web Speech is the fallback | ✅ |
 | IBM Watson Text to Speech | Real IBM Cloud service (Lite plan, us-south) speaks the assistant's replies through the `/api/tts` serverless backend; browser speechSynthesis is the fallback | ✅ |
 | Ask-anything chat assistant | Chat popup answers farming and general questions in Hindi, Hinglish or English via an NVIDIA NIM language model (`/api/chat`), with the form values and model top-3 as context; built-in dataset answers are the fallback | ✅ |
@@ -158,7 +158,7 @@ crop-advisor/
 ├── test_predict.py         # Headless prediction tests
 ├── requirements.txt
 ├── .env.example            # watsonx placeholders — never commit real keys
-├── BOB_PROMPTS.md          # Exact prompts used inside IBM Bob
+├── BOB_PROMPTS.md          # Prepared IBM Bob prompts (portal unavailable — see Mentor checklist)
 ├── web-app/                # Live web app source (deployed on Vercel)
 │   ├── index.html          # Page + design system (mobile-first, Hindi + English)
 │   ├── app.js              # Prediction UI logic + tips for 22 crops
@@ -207,7 +207,7 @@ Guardrails: the assistant gives general farming guidance, advises following pest
 | Data handling | pandas, NumPy |
 | Model storage | joblib (`model.pkl`) |
 | Streamlit app | `app.py` in this repo (local run) |
-| Development partner | IBM Bob |
+| IBM Bob | Portal unavailable during build; front end built with another AI tool as mentor allowed — no Bob code/screenshots claimed |
 
 ## Run it locally
 
