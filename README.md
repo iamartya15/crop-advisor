@@ -19,6 +19,8 @@
 | **Full demo video** | [Watch the 25-second walkthrough (MP4)](https://drive.google.com/file/d/1ZXS2ZJxExBVCqeIq7A-b2SiJbKX1kRv6/view) |
 | **All README media** | [Screenshots, GIF and video (Google Drive folder)](https://drive.google.com/drive/folders/1SMsAQPBpSksZCSU6XaUC9eKltHwwYPmG) |
 
+Updated presentation: Crop_Advisor_PPT_FINAL_v2.pptx (live link and IBM Watson Speech; the form-submitted PPT could not be replaced).
+
 Farmers often choose crops by habit or guesswork, which leads to poor yield when the crop does not match the soil and climate. **Crop Advisor** solves this: the farmer enters 7 simple values — soil Nitrogen, Phosphorus, Potassium, temperature, humidity, soil pH and rainfall — and a Random Forest model instantly recommends the **top 3 most suitable crops** with confidence scores, plus a practical fertilizer tip for the best crop. The UI is in English with Hindi labels, because the farmers it is built for read both.
 
 This README documents everything in the project, **including what works and what does not**, with screenshots captured from the app running locally on **7 December 2026**, and the live web version upgraded on **11 December 2026** with IBM Watson voice services, a live voice assistant, and a full professional UI/UX redesign (sticky navigation, tool-first hero with sample presets, ranked result cards with an evidence line, labelled assistant entry points). The complete web app source now lives in [`web-app/`](web-app/).
