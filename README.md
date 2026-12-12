@@ -19,7 +19,7 @@
 | **Full demo video** | [Watch the 25-second walkthrough (MP4)](https://drive.google.com/file/d/1ZXS2ZJxExBVCqeIq7A-b2SiJbKX1kRv6/view) |
 | **All README media** | [Screenshots, GIF and video (Google Drive folder)](https://drive.google.com/drive/folders/1SMsAQPBpSksZCSU6XaUC9eKltHwwYPmG) |
 
-Updated presentation: Crop_Advisor_PPT_FINAL_v2.pptx (live link and IBM Watson Speech; the form-submitted PPT could not be replaced).
+Updated presentation: Crop_Advisor_PPT_FINAL_v3.pptx (template-structured updated presentation; live link and IBM Watson Speech; the form-submitted PPT could not be replaced).
 
 Farmers often choose crops by habit or guesswork, which leads to poor yield when the crop does not match the soil and climate. **Crop Advisor** solves this: the farmer enters 7 simple values — soil Nitrogen, Phosphorus, Potassium, temperature, humidity, soil pH and rainfall — and a Random Forest model instantly recommends the **top 3 most suitable crops** with confidence scores, plus a practical fertilizer tip for the best crop. The UI is in English with Hindi labels, because the farmers it is built for read both.
 
